@@ -943,10 +943,9 @@ function renderEnd(){
   renderPrizes("prizesEnd",d.prizes);
   const b=$("winBox");
   if(d.winner&&(d.winner.name||d.winner.username)){
-    const who=d.winner.username?"@"+d.winner.username:(d.winner.name||"Победитель");
     b.style.display="block";
-    b.innerHTML='<svg width="19" height="19" style="margin-bottom:5px"><use href="#i-trophy"/></svg><br/>Победитель: <b>'+esc(who)+"</b>";
-    $("endTxt").textContent="Поздравляем победителя!";
+    b.innerHTML='<svg width="19" height="19" style="margin-bottom:5px"><use href="#i-trophy"/></svg><br/>Победитель определён автоматически';
+    $("endTxt").textContent="Прошу победителя связаться со мной лично!";
   }else{
     b.style.display="none";
     $("endTxt").textContent="Приём заявок закрыт. Итоги в канале организатора.";
