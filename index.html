@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f5f7" />
+  <title>Cancelarka — честные розыгрыши</title>
+
+  <!-- Предзагрузка фона: браузер начинает качать картинку как можно раньше -->
+  <link rel="preload" as="image" href="https://i.imgur.com/fmDCGbP.png" />
+
+  <!-- Единственный разрешённый внешний скрипт -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    /* ============================================================
+       БЛОК 1. ПЕРЕМЕННЫЕ ТЕМЫ
+       Светлый Liquid Glass: молочно-белый фон, графитовый текст,
+       серебристо-голубой акцент + приглушённый индиго для статусов.
+       ============================================================ */
+    :root {
+      --bg: #f4f5f7;
+      --ink: #1c1c22;
+      --ink-2: #6b7078;
+      --glass: rgba(255, 255, 255, 0.62);
+      --glass-strong: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.8);
+      --hairline: rgba(28, 28, 34, 0.08);
+      --accent-a: #aeb8c4;
+      --accent-b: #dfe4ea;
+      --indigo: #5b5f97;
+      --indigo-soft: rgba(91, 95, 151, 0.12);
+      --ok: #3f8f63;
+      --ok-soft: rgba(63, 143, 99, 0.12);
+      --err: #a85454;
+      --err-soft: rgba(168, 84, 84, 0.12);
+      --radius-lg: 28px;
+      --radius-md: 24px;
+      --radius-pill: 999px;
+      --shadow-card:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 1px 2px rgba(28, 28, 34, 0.04),
+        0 8px 24px rgba(28, 28, 34, 0.06),
+        0 24px 48px rgba(28, 28, 34, 0.05);
+      --blur: blur(14px) saturate(150%);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* ============================================================
+       БЛОК 2. БАЗОВЫЙ СБРОС
+       Убираем синюю подсветку тапов и выделение текста на кнопках.
+       ============================================================ */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    button,
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* ============================================================
+       БЛОК 3. ФОН В ТРИ СЛОЯ
+       Слой A: CSS-градиент виден МГНОВЕННО (placeholder).
+       Слой B: фото, появляется только после onload с fade-in 0.4s.
+       Слой C: белая вуаль БЕЗ backdrop-blur, чтобы фото было чётким.
+       ============================================================ */
+    .bg-gradient {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background:
+        radial-gradient(120% 80% at 12% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 55%),
+        radial-gradient(100% 70% at 90% 12%, #e7ebf1 0%, rgba(231, 235, 241, 0) 60%),
+        linear-gradient(165deg, #fbfcfd 0%, #eef1f5 42%, #e3e8ee 100%);
+    }
+
+    .bg-photo {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      will-change: opacity;
+    }
+
+    .bg-photo.is-ready {
+      opacity: 1;
+    }
+
+    .bg-veil {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: rgba(244, 245, 247, 0.35);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       БЛОК 4. ДЕКОРАТИВНЫЕ BLURRED-КРУГИ
+       Лежат под контентом (z-index -1) и не ловят касания.
+       ============================================================ */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(46px);
+      opacity: 0.55;
+      z-index: -1;
+      pointer-events: none;
+      animation: orbFloat 18s ease-in-out infinite;
+    }
+
+    .orb--1 {
+      width: 220px;
+      height: 220px;
+      top: -60px;
+      left: -70px;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #dfe4ea);
+    }
+
+    .orb--2 {
+      width: 180px;
+      height: 180px;
+      top: 38%;
+      right: -80px;
+      background: radial-gradient(circle at 60% 40%, #f2f4f8, #c9d1da);
+      animation-delay: -6s;
+    }
+
+    .orb--3 {
+      width: 200px;
+      height: 200px;
+      bottom: -70px;
+      left: 20%;
+      background: radial-gradient(circle at 40% 60%, #ffffff, #e6eaf0);
+      animation-delay: -11s;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      33% { transform: translate3d(14px, -18px, 0) scale(1.06); }
+      66% { transform: translate3d(-12px, 12px, 0) scale(0.96); }
+    }
+
+    /* ============================================================
+       БЛОК 5. КАРКАС ПРИЛОЖЕНИЯ
+       Адаптив 320–430px, safe-area для iPhone.
+       ============================================================ */
+    .app {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-width: 320px;
+      margin: 0 auto;
+      padding: calc(16px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ============================================================
+       БЛОК 6. СТЕКЛЯННАЯ КАРТОЧКА + СКОЛЬЗЯЩИЙ БЛИК
+       Умеренное размытие только на карточках, не на весь экран.
+       ============================================================ */
+    .glass {
+      position: relative;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      outline: 1px solid var(--hairline);
+      outline-offset: -1px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .glass::after {
+      content: "";
+      position: absolute;
+      inset: -40% -60%;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0) 38%,
+        rgba(255, 255, 255, 0.55) 50%,
+        rgba(255, 255, 255, 0) 62%
+      );
+      transform: translateX(-30%);
+      animation: sheen 9s ease-in-out infinite;
+    }
+
+    .glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes sheen {
+      0% { transform: translateX(-38%) rotate(0.001deg); }
+      55% { transform: translateX(38%) rotate(0.001deg); }
+      100% { transform: translateX(-38%) rotate(0.001deg); }
+    }
+
+    .card {
+      padding: 18px;
+    }
+
+    /* ============================================================
+       БЛОК 7. ТИПОГРАФИКА И БЕЙДЖИ
+       ============================================================ */
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand__mark {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #ffffff, var(--accent-b));
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(28, 28, 34, 0.08);
+    }
+
+    .brand__name {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand__sub {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      white-space: nowrap;
+    }
+
+    .badge--ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .badge--closed {
+      background: rgba(28, 28, 34, 0.07);
+      color: var(--ink-2);
+    }
+
+    h1.title {
+      margin: 14px 0 0;
+      font-size: 28px;
+      line-height: 1.16;
+      letter-spacing: -0.6px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    p.desc {
+      margin: 10px 0 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 2px 2px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    /* ============================================================
+       БЛОК 8. ТАЙМЕР-ПИЛЮЛЯ И ПРОГРЕСС-БАР
+       ============================================================ */
+    .timer-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(28, 28, 34, 0.06);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+    }
+
+    .timer-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 46px;
+    }
+
+    .timer-unit__num {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .timer-unit__cap {
+      font-size: 9.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-top: 3px;
+    }
+
+    .timer-sep {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-2);
+      opacity: 0.5;
+      transform: translateY(-6px);
+    }
+
+    .progress-wrap {
+      margin-top: 14px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      margin-bottom: 7px;
+    }
+
+    .progress-track {
+      height: 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(28, 28, 34, 0.07);
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(28, 28, 34, 0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--accent-a), var(--accent-b), var(--indigo));
+      background-size: 200% 100%;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: flow 6s linear infinite;
+    }
+
+    @keyframes flow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* ============================================================
+       БЛОК 9. СЧЁТЧИК УЧАСТНИКОВ (витринное число)
+       ============================================================ */
+    .counter-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .counter-icon {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(150deg, #ffffff, var(--accent-b));
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .counter-num {
+      font-size: 30px;
+      font-weight: 750;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .counter-cap {
+      font-size: 12.5px;
+      color: var(--ink-2);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    /* ============================================================
+       БЛОК 10. ПРИЗЫ СО STAGGER-АНИМАЦИЕЙ (80ms)
+       Иконки — собственные SVG, не эмодзи.
+       ============================================================ */
+    .prizes {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prize {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px rgba(28, 28, 34, 0.05);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: riseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .prize__icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(150deg, #ffffff, #e9edf2);
+      border: 1px solid var(--glass-border);
+    }
+
+    .prize__text {
+      font-size: 14.5px;
+      line-height: 1.45;
+      font-weight: 550;
+      word-break: break-word;
+    }
+
+    .prize__rank {
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+
+    @keyframes riseIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       БЛОК 11. ЛЕВИТИРУЮЩИЙ SVG-ПОДАРОК (центр регистрации)
+       Дорогая «премиальная» анимация: парение + мягкая тень + блик.
+       ============================================================ */
+    .gift-stage {
+      display: grid;
+      place-items: center;
+      padding: 6px 0 2px;
+    }
+
+    .gift-float {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      display: grid;
+      place-items: center;
+      animation: levitate 4.2s ease-in-out infinite;
+    }
+
+    .gift-halo {
+      position: absolute;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), rgba(174, 184, 196, 0.25) 60%, rgba(174, 184, 196, 0) 72%);
+      filter: blur(6px);
+      animation: haloPulse 4.2s ease-in-out infinite;
+    }
+
+    .gift-shadow {
+      position: absolute;
+      bottom: 4px;
+      width: 74px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(28, 28, 34, 0.16);
+      filter: blur(6px);
+      animation: shadowPulse 4.2s ease-in-out infinite;
+    }
+
+    .gift-svg {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      filter: drop-shadow(0 10px 18px rgba(28, 28, 34, 0.14));
+    }
+
+    .gift-lid {
+      transform-origin: 52px 40px;
+      animation: lidTilt 4.2s ease-in-out infinite;
+    }
+
+    .gift-spark {
+      animation: sparkle 2.6s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .gift-spark--2 { animation-delay: -0.9s; }
+    .gift-spark--3 { animation-delay: -1.7s; }
+
+    @keyframes levitate {
+      0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+      50% { transform: translateY(-13px) rotate(1.2deg); }
+    }
+
+    @keyframes haloPulse {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { opacity: 0.28; transform: scale(1); }
+      50% { opacity: 0.14; transform: scale(0.82); }
+    }
+
+    @keyframes lidTilt {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-3deg); }
+    }
+
+    @keyframes sparkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.7); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* ============================================================
+       БЛОК 12. КАПЧА «Cancelarka Captcha»
+       Квадратный чекбокс → спиннер → SVG-галочка штрихом.
+       ============================================================ */
+    .captcha {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(28, 28, 34, 0.05);
+    }
+
+    .captcha__box {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      border-radius: 9px;
+      border: 2px solid rgba(28, 28, 34, 0.22);
+      background: rgba(255, 255, 255, 0.85);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.15s ease;
+    }
+
+    .captcha__box:active {
+      transform: scale(0.94);
+    }
+
+    .captcha__box.is-loading {
+      border-color: var(--indigo);
+    }
+
+    .captcha__box.is-done {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      cursor: default;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(91, 95, 151, 0.22);
+      border-top-color: var(--indigo);
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+
+    .captcha__box.is-loading .spinner {
+      display: block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .check-svg {
+      width: 20px;
+      height: 20px;
+      display: none;
+    }
+
+    .captcha__box.is-done .check-svg {
+      display: block;
+    }
+
+    .check-path {
+      stroke: var(--ok);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 26;
+      stroke-dashoffset: 26;
+      animation: drawCheck 0.45s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .captcha__label {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .captcha__title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .captcha__hint {
+      font-size: 11px;
+      color: var(--ink-2);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .captcha__brand {
+      text-align: right;
+      font-size: 8.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      letter-spacing: 0.2px;
+      flex: 0 0 auto;
+      max-width: 92px;
+    }
+
+    .captcha__brand b {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: #8b9099;
+    }
+
+    /* ============================================================
+       БЛОК 13. ГЛАВНАЯ КНОПКА + RIPPLE + СОСТОЯНИЯ
+       ============================================================ */
+    .btn {
+      position: relative;
+      width: 100%;
+      margin-top: 14px;
+      padding: 17px 18px;
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, var(--accent-a) 0%, var(--accent-b) 100%);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 24px rgba(28, 28, 34, 0.12);
+      transition: transform 0.16s ease, opacity 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .btn.is-success {
+      background: linear-gradient(135deg, #cfe3d6, #e8f2ec);
+      color: var(--ok);
+    }
+
+    .btn.is-error {
+      background: linear-gradient(135deg, #e8cfcf, #f4e6e6);
+      color: var(--err);
+    }
+
+    .btn__spin {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(28, 28, 34, 0.18);
+      border-top-color: var(--ink);
+      animation: spin 0.7s linear infinite;
+    }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.7);
+      transform: scale(0);
+      animation: rippleOut 0.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleOut {
+      to { transform: scale(2.6); opacity: 0; }
+    }
+
+    .btn-note {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    /* ============================================================
+       БЛОК 14. АНИМЕ-СТИКЕР (GIF) С ПОКАЧИВАНИЕМ
+       ============================================================ */
+    .sticker-wrap {
+      display: none;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .sticker-wrap.is-visible {
+      display: flex;
+    }
+
+    .sticker {
+      width: 132px;
+      height: 132px;
+      object-fit: contain;
+      border-radius: 22px;
+      animation: wiggle 2.6s ease-in-out infinite;
+      filter: drop-shadow(0 8px 16px rgba(28, 28, 34, 0.12));
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      25% { transform: translateY(-7px) rotate(2deg); }
+      50% { transform: translateY(0) rotate(3deg); }
+      75% { transform: translateY(-5px) rotate(-2deg); }
+    }
+
+    /* ============================================================
+       БЛОК 15. СКЕЛЕТОН-ЗАГРУЗКА (SHIMMER)
+       ============================================================ */
+    .sk {
+      border-radius: 12px;
+      background: linear-gradient(
+        100deg,
+        rgba(28, 28, 34, 0.06) 30%,
+        rgba(255, 255, 255, 0.85) 50%,
+        rgba(28, 28, 34, 0.06) 70%
+      );
+      background-size: 220% 100%;
+      animation: shimmer 1.35s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 140% 0; }
+      100% { background-position: -40% 0; }
+    }
+
+    .sk--badge { width: 92px; height: 26px; border-radius: 999px; }
+    .sk--title { height: 30px; margin-top: 16px; width: 82%; }
+    .sk--line { height: 13px; margin-top: 10px; }
+    .sk--line.short { width: 60%; }
+    .sk--pill { height: 62px; margin-top: 16px; border-radius: 999px; }
+    .sk--row { height: 66px; margin-top: 10px; border-radius: 24px; }
+    .sk--btn { height: 54px; margin-top: 16px; border-radius: 999px; }
+
+    /* ============================================================
+       БЛОК 16. ПЕРЕХОДЫ МЕЖДУ ЭКРАНАМИ (fade + translateY)
+       ============================================================ */
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .screen.is-active {
+      display: flex;
+      animation: screenIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       БЛОК 17. ЭКРАН УСПЕХА: КОНФЕТТИ + ПУЛЬСИРУЮЩАЯ ГАЛОЧКА
+       ============================================================ */
+    .success-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 8px 4px 4px;
+    }
+
+    .pulse-check {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(150deg, #ffffff, #e4efe8);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 26px rgba(63, 143, 99, 0.18);
+      animation: pulseOk 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseOk {
+      0%, 100% { transform: scale(1); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 10px 26px rgba(63,143,99,.18); }
+      50% { transform: scale(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 14px 34px rgba(63,143,99,.28); }
+    }
+
+    .success-title {
+      margin: 16px 0 0;
+      font-size: 29px;
+      font-weight: 750;
+      letter-spacing: -0.7px;
+    }
+
+    .success-text {
+      margin: 9px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti {
+      position: absolute;
+      top: -24px;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      opacity: 0.95;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      0% { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(var(--dx, 0px), 105vh, 0) rotate(var(--rot, 540deg)); opacity: 0; }
+    }
+
+    /* ============================================================
+       БЛОК 18. ЭКРАН «РОЗЫГРЫШ ЗАВЕРШЁН» И ЭКРАН ОШИБКИ
+       ============================================================ */
+    .closed-icon {
+      width: 76px;
+      height: 76px;
+      border-radius: 26px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto;
+      background: linear-gradient(150deg, #ffffff, #e7ebf1);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 24px rgba(28, 28, 34, 0.08);
+    }
+
+    .closed-title {
+      margin: 16px 0 0;
+      font-size: 26px;
+      font-weight: 720;
+      letter-spacing: -0.5px;
+      text-align: center;
+    }
+
+    .closed-text {
+      margin: 9px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      text-align: center;
+    }
+
+    .winner-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--indigo-soft);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .btn--ghost {
+      background: var(--glass-strong);
+      color: var(--ink);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px rgba(28, 28, 34, 0.06);
+    }
+
+    /* ============================================================
+       БЛОК 19. TOAST-УВЕДОМЛЕНИЯ (стеклянные пилюли снизу)
+       ============================================================ */
+    .toast-host {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 90;
+      width: calc(100% - 32px);
+      max-width: 398px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 28px rgba(28, 28, 34, 0.14);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      font-size: 13.5px;
+      line-height: 1.4;
+      font-weight: 550;
+      animation: toastIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast.is-out {
+      animation: toastOut 0.3s ease forwards;
+    }
+
+    .toast--ok { color: var(--ok); }
+    .toast--err { color: var(--err); }
+    .toast--info { color: var(--ink); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(12px) scale(0.97); }
+    }
+
+    /* ============================================================
+       БЛОК 20. ПОДВАЛ И МЕЛКИЕ ДЕТАЛИ
+       ============================================================ */
+    .foot {
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--ink-2);
+      line-height: 1.6;
+      padding: 4px 8px 0;
+      letter-spacing: 0.2px;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(28,28,34,0), rgba(28,28,34,0.09), rgba(28,28,34,0));
+      margin: 14px 0;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    /* ============================================================
+       БЛОК 21. PREFERS-REDUCED-MOTION
+       Уважаем системную настройку «меньше движения».
+       ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001s !important;
+      }
+      .prize { opacity: 1; transform: none; }
+      .bg-photo { transition: none; }
+    }
+
+    /* ============================================================
+       БЛОК 22. УЗКИЕ ЭКРАНЫ (320–360px)
+       ============================================================ */
+    @media (max-width: 359px) {
+      h1.title { font-size: 25px; }
+      .timer-unit { min-width: 40px; }
+      .timer-unit__num { font-size: 19px; }
+      .captcha__brand { max-width: 74px; font-size: 8px; }
+      .gift-float { width: 116px; height: 116px; }
+      .gift-svg { width: 92px; height: 92px; }
+      .counter-num { font-size: 26px; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ФОН: три независимых слоя, градиент виден сразу -->
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <div class="bg-photo" id="bgPhoto" aria-hidden="true"></div>
+  <div class="bg-veil" aria-hidden="true"></div>
+
+  <!-- ДЕКОР: плавающие blurred-круги, не перекрывают контент -->
+  <div class="orb orb--1" aria-hidden="true"></div>
+  <div class="orb orb--2" aria-hidden="true"></div>
+  <div class="orb orb--3" aria-hidden="true"></div>
+
+  <!-- SVG-СПРАЙТ: ВСЕ иконки собственные, никаких эмодзи -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gSilver" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="55%" stop-color="#dfe4ea"/>
+        <stop offset="100%" stop-color="#aeb8c4"/>
+      </linearGradient>
+      <linearGradient id="gIndigo" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#8b8fc0"/>
+        <stop offset="100%" stop-color="#5b5f97"/>
+      </linearGradient>
+      <linearGradient id="gGift" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#cdd5de"/>
+      </linearGradient>
+
+      <!-- Иконка «кубок» (приз 1 места) -->
+      <symbol id="ic-trophy" viewBox="0 0 24 24">
+        <path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M7 5H4.6a2.4 2.4 0 0 0 2.4 4.4M17 5h2.4a2.4 2.4 0 0 1-2.4 4.4" fill="none" stroke="#8b9099" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M12 13v3M9 20h6M10 16h4l.7 4h-5.4l.7-4Z" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Иконка «медаль» (приз 2 места) -->
+      <symbol id="ic-medal" viewBox="0 0 24 24">
+        <path d="M8 3l2.4 5M16 3l-2.4 5" stroke="#8b9099" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+        <circle cx="12" cy="14.5" r="5.6" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M12 11.6l.95 1.95 2.15.3-1.55 1.5.37 2.13L12 16.47l-1.92 1.01.37-2.13-1.55-1.5 2.15-.3L12 11.6Z" fill="#8b9099" opacity=".55"/>
+      </symbol>
+
+      <!-- Иконка «подарок» (остальные призы) -->
+      <symbol id="ic-gift" viewBox="0 0 24 24">
+        <rect x="3.5" y="9" width="17" height="11" rx="2.2" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <rect x="2.6" y="6" width="18.8" height="3.6" rx="1.5" fill="#ffffff" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M12 6v14" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M12 6S10.6 2.6 8.6 3.2C6.9 3.7 7.4 6 12 6Zm0 0s1.4-3.4 3.4-2.8C17.1 3.7 16.6 6 12 6Z" fill="#eef1f5" stroke="#8b9099" stroke-width="1.1"/>
+      </symbol>
+
+      <!-- Иконка «люди» -->
+      <symbol id="ic-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.2" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M3.4 19c0-3.1 2.5-5.2 5.6-5.2s5.6 2.1 5.6 5.2" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M16 6.4a3 3 0 0 1 0 5.6M17.4 14.2c2 .7 3.2 2.4 3.2 4.8" fill="none" stroke="#8b9099" stroke-width="1.2" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Иконка «часы» -->
+      <symbol id="ic-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.4" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M12 7.6V12l3.1 2" fill="none" stroke="#5b5f97" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Иконка «щит» (честность) -->
+      <symbol id="ic-shield" viewBox="0 0 24 24">
+        <path d="M12 3l7 2.6v5.9c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V5.6L12 3Z" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M8.7 12.2l2.3 2.3 4.3-4.6" fill="none" stroke="#5b5f97" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Иконка «искра» для кнопки -->
+      <symbol id="ic-spark" viewBox="0 0 24 24">
+        <path d="M12 2.6l1.9 5.6 5.6 1.9-5.6 1.9L12 17.6l-1.9-5.6L4.5 10.1l5.6-1.9L12 2.6Z" fill="url(#gIndigo)"/>
+        <path d="M18.6 15.4l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="url(#gIndigo)" opacity=".7"/>
+      </symbol>
+
+      <!-- Иконка «замок закрыт» -->
+      <symbol id="ic-lock" viewBox="0 0 24 24">
+        <rect x="4.6" y="10.4" width="14.8" height="10" rx="2.6" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M8.2 10.4V7.8a3.8 3.8 0 0 1 7.6 0v2.6" fill="none" stroke="#8b9099" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="12" cy="15.4" r="1.5" fill="#8b9099"/>
+      </symbol>
+
+      <!-- Иконка «облако offline» -->
+      <symbol id="ic-cloud-off" viewBox="0 0 24 24">
+        <path d="M6.6 18h10.2a3.6 3.6 0 0 0 .5-7.16A5.4 5.4 0 0 0 7.4 8.9 4.2 4.2 0 0 0 6.6 18Z" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M4 4l16 16" stroke="#a85454" stroke-width="1.7" stroke-linecap="round"/>
+      </symbol>
+
+      <!-- Иконка «инфо» -->
+      <symbol id="ic-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.4" fill="url(#gSilver)" stroke="#8b9099" stroke-width="1.2"/>
+        <path d="M12 11v5.2" stroke="#5b5f97" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="12" cy="8.1" r="1.05" fill="#5b5f97"/>
+      </symbol>
+
+      <!-- Иконка «галочка в круге» для toast -->
+      <symbol id="ic-check-circle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8.4 12.3l2.4 2.4 4.8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+
+      <!-- Иконка «восклицание» для toast -->
+      <symbol id="ic-alert" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 7.6v5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="16.2" r="1.05" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="app">
+
+    <!-- ===================== ЭКРАН 1: ЗАГРУЗКА (СКЕЛЕТОН) ===================== -->
+    <section class="screen is-active" id="screenLoading">
+      <div class="glass card">
+        <div class="brand-row">
+          <div class="brand">
+            <div class="brand__mark">
+              <svg width="21" height="21"><use href="#ic-shield"/></svg>
+            </div>
+            <div>
+              <div class="brand__name">Cancelarka</div>
+              <div class="brand__sub">Честные розыгрыши</div>
+            </div>
+          </div>
+          <div class="sk sk--badge"></div>
+        </div>
+        <div class="sk sk--title"></div>
+        <div class="sk sk--line"></div>
+        <div class="sk sk--line short"></div>
+        <div class="sk sk--pill"></div>
+      </div>
+
+      <div class="glass card">
+        <div class="sk sk--line short"></div>
+        <div class="sk sk--row"></div>
+        <div class="sk sk--row"></div>
+      </div>
+
+      <div class="glass card">
+        <div class="sk sk--row"></div>
+        <div class="sk sk--btn"></div>
+      </div>
+
+      <div class="foot">Загружаем розыгрыш… Обычно это пара секунд.</div>
+    </section>
+
+    <!-- ===================== ЭКРАН 2: ОСНОВНОЙ ===================== -->
+    <section class="screen" id="screenMain">
+
+      <!-- Шапка + название + описание + таймер + прогресс -->
+      <div class="glass card">
+        <div class="brand-row">
+          <div class="brand">
+            <div class="brand__mark">
+              <svg width="21" height="21"><use href="#ic-shield"/></svg>
+            </div>
+            <div>
+              <div class="brand__name">Cancelarka</div>
+              <div class="brand__sub">Прозрачный выбор победителя</div>
+            </div>
+          </div>
+          <span class="badge" id="statusBadge">
+            <svg width="12" height="12"><use href="#ic-clock"/></svg>
+            <span id="statusText">Идёт</span>
+          </span>
+        </div>
+
+        <h1 class="title" id="gTitle">Розыгрыш</h1>
+        <p class="desc" id="gDesc"></p>
+
+        <!-- Живой таймер: дни:часы:минуты:секунды -->
+        <div class="timer-pill" id="timerPill">
+          <div class="timer-unit">
+            <span class="timer-unit__num" id="tDays">00</span>
+            <span class="timer-unit__cap">дн</span>
+          </div>
+          <span class="timer-sep">:</span>
+          <div class="timer-unit">
+            <span class="timer-unit__num" id="tHours">00</span>
+            <span class="timer-unit__cap">час</span>
+          </div>
+          <span class="timer-sep">:</span>
+          <div class="timer-unit">
+            <span class="timer-unit__num" id="tMins">00</span>
+            <span class="timer-unit__cap">мин</span>
+          </div>
+          <span class="timer-sep">:</span>
+          <div class="timer-unit">
+            <span class="timer-unit__num" id="tSecs">00</span>
+            <span class="timer-unit__cap">сек</span>
+          </div>
+        </div>
+
+        <!-- Прогресс «до конца розыгрыша» -->
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-head">
+            <span>До конца розыгрыша</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="meta-row">
+          <svg width="16" height="16"><use href="#ic-info"/></svg>
+          <span id="deadlineText">Срок уточняется</span>
+        </div>
+      </div>
+
+      <!-- Витринный счётчик участников с докруткой -->
+      <div class="glass card">
+        <div class="counter-row">
+          <div class="counter-icon">
+            <svg width="24" height="24"><use href="#ic-users"/></svg>
+          </div>
+          <div>
+            <div class="counter-num" id="counterNum">0</div>
+            <div class="counter-cap">участников уже в игре</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Призы: карточки со stagger 80ms -->
+      <div>
+        <div class="section-label">
+          <svg width="14" height="14"><use href="#ic-trophy"/></svg>
+          <span>Призовой фонд</span>
+        </div>
+        <div class="prizes" id="prizesList"></div>
+      </div>
+
+      <!-- Центр регистрации: левитирующий SVG-подарок + капча + кнопка -->
+      <div class="glass card" id="joinCard">
+        <div class="gift-stage">
+          <div class="gift-float">
+            <div class="gift-halo"></div>
+            <div class="gift-shadow"></div>
+            <!-- Большой собственный SVG-подарок с анимацией крышки и искрами -->
+            <svg class="gift-svg" viewBox="0 0 104 104" aria-label="Подарок">
+              <ellipse cx="52" cy="92" rx="30" ry="5" fill="rgba(28,28,34,.05)"/>
+              <rect x="22" y="46" width="60" height="42" rx="8" fill="url(#gGift)" stroke="#9aa1ab" stroke-width="1.6"/>
+              <path d="M22 60h60" stroke="#ffffff" stroke-width="2" opacity=".8"/>
+              <rect x="46" y="46" width="12" height="42" fill="#eef1f5" stroke="#9aa1ab" stroke-width="1.2"/>
+              <g class="gift-lid">
+                <rect x="17" y="34" width="70" height="15" rx="6" fill="#ffffff" stroke="#9aa1ab" stroke-width="1.6"/>
+                <rect x="46" y="34" width="12" height="15" fill="#e7ebf1" stroke="#9aa1ab" stroke-width="1.2"/>
+                <path d="M52 34C52 34 45 18 36 21c-7 2.4-4.6 13 16 13Z" fill="#f6f8fa" stroke="#9aa1ab" stroke-width="1.5"/>
+                <path d="M52 34c0 0 7-16 16-13 7 2.4 4.6 13-16 13Z" fill="#f6f8fa" stroke="#9aa1ab" stroke-width="1.5"/>
+                <circle cx="52" cy="31" r="4.2" fill="url(#gIndigo)"/>
+              </g>
+              <g class="gift-spark">
+                <path d="M86 26l1.6 4.4 4.4 1.6-4.4 1.6L86 38l-1.6-4.4-4.4-1.6 4.4-1.6L86 26Z" fill="url(#gIndigo)"/>
+              </g>
+              <g class="gift-spark gift-spark--2">
+                <path d="M16 44l1.2 3.2 3.2 1.2-3.2 1.2L16 54l-1.2-3.2L11.6 49.6l3.2-1.2L16 44Z" fill="url(#gIndigo)" opacity=".8"/>
+              </g>
+              <g class="gift-spark gift-spark--3">
+                <path d="M78 76l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1 1-2.6Z" fill="url(#gIndigo)" opacity=".7"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Капча Cancelarka Captcha -->
+        <div class="captcha" id="captchaWidget">
+          <div class="captcha__box no-select" id="captchaBox" role="checkbox" aria-checked="false" tabindex="0">
+            <div class="spinner"></div>
+            <svg class="check-svg" viewBox="0 0 24 24">
+              <path class="check-path" d="M5 12.6l4.4 4.4L19 7.4"/>
+            </svg>
+          </div>
+          <div class="captcha__label">
+            <div class="captcha__title" id="captchaTitle">Я не робот</div>
+            <div class="captcha__hint" id="captchaHint">Нажми квадратик, чтобы открыть участие</div>
+          </div>
+          <div class="captcha__brand">
+            <b>Cancelarka Captcha</b>
+            privacy • terms
+          </div>
+        </div>
+
+        <!-- Стикер появляется ПОСЛЕ капчи -->
+        <div class="sticker-wrap" id="stickerWrap">
+          <!--
+            КАК ЗАМЕНИТЬ GIF НА СВОЙ:
+            1) Загрузи свой .gif в репозиторий mini app (например sticker.gif).
+            2) Замени src ниже на "sticker.gif".
+            3) data-fallback оставь любой рабочей ссылкой — она сработает при ошибке.
+          -->
+          <img
+            class="sticker"
+            id="stickerImg"
+            src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
+            data-fallback="https://media.tenor.com/images/0e0c0f0f0f0f0f0f/tenor.gif"
+            alt="Аниме-стикер"
+            loading="lazy"
+          />
+        </div>
+
+        <!-- Главная кнопка с ripple -->
+        <button class="btn no-select" id="joinBtn" disabled>
+          <svg width="19" height="19" id="joinBtnIcon"><use href="#ic-spark"/></svg>
+          <span id="joinBtnLabel">Участвовать</span>
+        </button>
+
+        <div class="btn-note" id="joinNote">
+          Сначала подтверди, что ты не робот — кнопка станет активной.
+        </div>
+      </div>
+
+      <div class="foot">
+        Победитель выбирается криптографически случайно<br/>
+        среди реально зарегистрированных участников.
+      </div>
+    </section>
+
+    <!-- ===================== ЭКРАН 3: УСПЕХ ===================== -->
+    <section class="screen" id="screenSuccess">
+      <div class="glass card">
+        <div class="success-center">
+          <div class="pulse-check">
+            <svg width="44" height="44" viewBox="0 0 24 24">
+              <path d="M5 12.8l4.6 4.6L19 6.8" fill="none" stroke="#3f8f63" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h2 class="success-title">Ты в игре!</h2>
+          <p class="success-text" id="successText">
+            Заявка принята. Мы напишем в канал, когда объявим победителя.
+          </p>
+
+          <div class="sticker-wrap is-visible" style="margin-top:16px">
+            <img
+              class="sticker"
+              id="stickerImg2"
+              src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
+              data-fallback="https://media.tenor.com/images/0e0c0f0f0f0f0f0f/tenor.gif"
+              alt="Аниме-стикер радости"
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="meta-row" style="justify-content:center">
+          <svg width="16" height="16"><use href="#ic-shield"/></svg>
+          <span>Одна заявка на аккаунт. Дубликаты не считаются.</span>
+        </div>
+
+        <button class="btn btn--ghost no-select" id="backBtn">
+          <svg width="18" height="18"><use href="#ic-info"/></svg>
+          <span>Посмотреть розыгрыш</span>
+        </button>
+      </div>
+
+      <div class="foot">Удачи! Пусть случайность будет на твоей стороне.</div>
+    </section>
+
+    <!-- ===================== ЭКРАН 4: РОЗЫГРЫШ ЗАВЕРШЁН ===================== -->
+    <section class="screen" id="screenClosed">
+      <div class="glass card">
+        <div class="closed-icon">
+          <svg width="36" height="36"><use href="#ic-lock"/></svg>
+        </div>
+        <h2 class="closed-title">Розыгрыш завершён</h2>
+        <p class="closed-text" id="closedText">
+          Приём заявок закрыт. Итоги опубликованы в канале организатора.
+        </p>
+        <div class="winner-box" id="winnerBox" style="display:none"></div>
+
+        <div class="divider"></div>
+
+        <div class="section-label" style="justify-content:center">
+          <svg width="14" height="14"><use href="#ic-trophy"/></svg>
+          <span>Что разыгрывали</span>
+        </div>
+        <div class="prizes" id="prizesClosed"></div>
+
+        <button class="btn btn--ghost no-select" id="refreshClosedBtn">
+          <svg width="18" height="18"><use href="#ic-clock"/></svg>
+          <span>Обновить итоги</span>
+        </button>
+      </div>
+      <div class="foot">Следи за новыми розыгрышами в канале.</div>
+    </section>
+
+    <!-- ===================== ЭКРАН 5: ОШИБКА ===================== -->
+    <section class="screen" id="screenError">
+      <div class="glass card">
+        <div class="closed-icon">
+          <svg width="36" height="36"><use href="#ic-cloud-off"/></svg>
+        </div>
+        <h2 class="closed-title" id="errorTitle">Не получилось</h2>
+        <p class="closed-text" id="errorText">
+          Сервер недоступен. Попробуй ещё раз через несколько секунд.
+        </p>
+        <button class="btn no-select" id="retryBtn">
+          <svg width="18" height="18"><use href="#ic-clock"/></svg>
+          <span>Попробовать снова</span>
+        </button>
+        <div class="btn-note">Перезагружать приложение не нужно.</div>
+      </div>
+      <div class="foot">Если ошибка повторяется — напиши организатору.</div>
+    </section>
+
+  </main>
+
+  <!-- Контейнеры для конфетти и toast -->
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    /* ============================================================
+       БЛОК 23. НАСТРОЙКИ — ЗАМЕНИ ПОСЛЕ ШАГА 4
+       API_BASE — адрес твоего сервера на Render, БЕЗ слэша в конце.
+       Пример: "https://cancelarka-bot.onrender.com"
+       Остальные две константы менять не нужно.
+       ============================================================ */
+    const API_BASE = "https://REPLACE-ME.onrender.com"; // ЗАМЕНИ ПОСЛЕ ШАГА 4
+    const BG_URL = "https://i.imgur.com/fmDCGbP.png";   // фон (можно оставить)
+    const BG_TIMEOUT_MS = 4000;                          // максимум ждём фон 4 сек
+
+    /* ============================================================
+       БЛОК 24. TELEGRAM WEBAPP: РАСШИРЕНИЕ И СВЕТЛАЯ ТЕМА
+       Работаем аккуратно: если скрипт не загрузился, приложение
+       всё равно откроется и покажет понятную ошибку.
+       ============================================================ */
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    function initTelegram() {
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#f4f5f7");
+        if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#f4f5f7");
+        if (typeof tg.disableVerticalSwipes === "function") tg.disableVerticalSwipes();
+      } catch (e) {
+        // Ничего страшного: интерфейс продолжит работать.
+        console.warn("Telegram init:", e);
+      }
+    }
+
+    // Лёгкая вибрация через HapticFeedback, если доступна.
+    function haptic(kind) {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (kind === "success") tg.HapticFeedback.notificationOccurred("success");
+        else if (kind === "error") tg.HapticFeedback.notificationOccurred("error");
+        else tg.HapticFeedback.impactOccurred("light");
+      } catch (e) {
+        console.warn("Haptic:", e);
+      }
+    }
+
+    /* ============================================================
+       БЛОК 25. ФОН: new Image() + onload + таймаут 4 секунды
+       Градиент виден сразу; фото подставляется только когда готово.
+       ============================================================ */
+    function loadBackground() {
+      const layer = document.getElementById("bgPhoto");
+      const img = new Image();
+      let settled = false;
+
+      const timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        // Не дождались — остаётся красивый градиент, приложение работает.
+        img.src = "";
+      }, BG_TIMEOUT_MS);
+
+      img.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        layer.style.backgroundImage = 'url("' + BG_URL + '")';
+        // Двойной rAF гарантирует, что transition точно проиграется.
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            layer.classList.add("is-ready");
+          });
+        });
+      };
+
+      img.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        // Ошибка картинки — просто оставляем градиент.
+      };
+
+      img.src = BG_URL;
+    }
+
+    /* ============================================================
+       БЛОК 26. КОРОТКИЕ ХЕЛПЕРЫ DOM
+       ============================================================ */
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function showScreen(id) {
+      const all = document.querySelectorAll(".screen");
+      for (let i = 0; i < all.length; i++) all[i].classList.remove("is-active");
+      const el = $(id);
+      if (el) el.classList.add("is-active");
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    // Экранирование текста: защита от HTML-инъекций из данных розыгрыша.
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ============================================================
+       БЛОК 27. TOAST-УВЕДОМЛЕНИЯ ВМЕСТО ALERT
+       kind: "ok" | "err" | "info"
+       ============================================================ */
+    function toast(message, kind) {
+      const host = $("toastHost");
+      const el = document.createElement("div");
+      const k = kind || "info";
+      el.className = "toast toast--" + k;
+
+      const iconId = k === "ok" ? "#ic-check-circle" : k === "err" ? "#ic-alert" : "#ic-info";
+      el.innerHTML =
+        '<svg width="18" height="18" style="flex:0 0 18px"><use href="' + iconId + '"/></svg>' +
+        "<span>" + esc(message) + "</span>";
+
+      host.appendChild(el);
+
+      setTimeout(function () {
+        el.classList.add("is-out");
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 320);
+      }, 3200);
+    }
+
+    /* ============================================================
+       БЛОК 28. ЧТЕНИЕ ID РОЗЫГРЫША ИЗ URL
+       Поддерживаем ?g=ID и Telegram start_param (Direct Link из канала).
+       ============================================================ */
+    function readGiveawayId() {
+      const params = new URLSearchParams(window.location.search);
+      let gid = params.get("g");
+
+      if (!gid && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+        gid = String(tg.initDataUnsafe.start_param);
+      }
+      if (!gid) {
+        const sp = params.get("tgWebAppStartParam");
+        if (sp) gid = sp;
+      }
+      return gid ? String(gid).trim() : "";
+    }
+
+    /* ============================================================
+       БЛОК 29. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+       ============================================================ */
+    const state = {
+      gid: "",
+      data: null,
+      captchaPassed: false,
+      captchaBusy: false,
+      joining: false,
+      joined: false,
+      timerId: null,
+      counterRaf: null
+    };
+
+    /* ============================================================
+       БЛОК 30. FETCH С ТАЙМАУТОМ
+       Render Free может просыпаться ~1 минуту — даём 45 секунд.
+       ============================================================ */
+    async function apiFetch(path, options) {
+      const controller = new AbortController();
+      const timeout = setTimeout(function () {
+        controller.abort();
+      }, 45000);
+
+      try {
+        const res = await fetch(API_BASE + path, Object.assign({}, options || {}, {
+          signal: controller.signal,
+          cache: "no-store"
+        }));
+        let json = null;
+        try {
+          json = await res.json();
+        } catch (e) {
+          json = null;
+        }
+        return { ok: res.ok, status: res.status, json: json };
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    /* ============================================================
+       БЛОК 31. ЧЕЛОВЕЧЕСКИЕ ТЕКСТЫ ОШИБОК
+       ============================================================ */
+    function humanError(code, fallback) {
+      const map = {
+        not_found: "Розыгрыш не найден. Возможно, ссылка устарела.",
+        closed: "Этот розыгрыш уже завершён — заявки больше не принимаются.",
+        expired: "Время вышло: приём заявок закрыт по дедлайну.",
+        already: "Ты уже участвуешь! Повторная заявка не нужна.",
+        bad_signature: "Telegram не подтвердил данные. Закрой и открой Mini App заново.",
+        stale_auth: "Сессия устарела. Закрой и снова открой Mini App из кнопки.",
+        no_initdata: "Открой розыгрыш кнопкой внутри Telegram, а не в браузере.",
+        rate_limited: "Слишком много попыток. Подожди полминуты и попробуй снова.",
+        server_error: "Сервер занят или недоступен. Попробуй ещё раз через несколько секунд.",
+        no_participants: "Розыгрыш завершён без участников."
+      };
+      return map[code] || fallback || "Что-то пошло не так. Попробуй ещё раз.";
+    }
+
+    /* ============================================================
+       БЛОК 32. АНИМИРОВАННЫЙ СЧЁТЧИК (докрутка от 0)
+       ============================================================ */
+    function animateCounter(target) {
+      const el = $("counterNum");
+      const to = Math.max(0, parseInt(target, 10) || 0);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (reduce) {
+        el.textContent = to.toLocaleString("ru-RU");
+        return;
+      }
+
+      const duration = 1100;
+      const start = performance.now();
+
+      if (state.counterRaf) cancelAnimationFrame(state.counterRaf);
+
+      function step(now) {
+        const p = Math.min(1, (now - start) / duration);
+        // easeOutCubic — плавно замедляется к концу.
+        const eased = 1 - Math.pow(1 - p, 3);
+        const value = Math.round(to * eased);
+        el.textContent = value.toLocaleString("ru-RU");
+        if (p < 1) state.counterRaf = requestAnimationFrame(step);
+      }
+      state.counterRaf = requestAnimationFrame(step);
+    }
+
+    /* ============================================================
+       БЛОК 33. РЕНДЕР ПРИЗОВ СО STAGGER 80ms
+       Первый приз — кубок, второй — медаль, дальше — подарок.
+       ============================================================ */
+    function renderPrizes(containerId, prizes) {
+      const host = $(containerId);
+      host.innerHTML = "";
+      const list = Array.isArray(prizes) && prizes.length ? prizes : ["Приз уточняется"];
+
+      list.forEach(function (text, i) {
+        const icon = i === 0 ? "#ic-trophy" : i === 1 ? "#ic-medal" : "#ic-gift";
+        const rank = i === 0 ? "Главный приз" : i === 1 ? "Второе место" : "Приз " + (i + 1);
+
+        const card = document.createElement("div");
+        card.className = "prize";
+        card.style.animationDelay = (i * 80) + "ms";
+        card.innerHTML =
+          '<div class="prize__icon"><svg width="22" height="22"><use href="' + icon + '"/></svg></div>' +
+          '<div><div class="prize__rank">' + esc(rank) + "</div>" +
+          '<div class="prize__text">' + esc(text) + "</div></div>";
+        host.appendChild(card);
+      });
+    }
+
+    /* ============================================================
+       БЛОК 34. ЖИВОЙ ТАЙМЕР + ПРОГРЕСС-БАР
+       Обновление каждую секунду, корректно при 0 = без срока.
+       ============================================================ */
+    function startTimer() {
+      if (state.timerId) clearInterval(state.timerId);
+
+      const d = state.data;
+      const pill = $("timerPill");
+      const wrap = $("progressWrap");
+
+      // Без срока: прячем таймер и прогресс, показываем понятный текст.
+      if (!d.deadline) {
+        pill.style.display = "none";
+        wrap.style.display = "none";
+        $("deadlineText").textContent = "Без ограничения по времени — до команды организатора";
+        return;
+      }
+
+      pill.style.display = "flex";
+      wrap.style.display = "block";
+
+      const endMs = Number(d.deadline);
+      const startMs = Number(d.createdAt || (endMs - 3600000));
+      const total = Math.max(1, endMs - startMs);
+
+      const fmt = new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit"
+      });
+      $("deadlineText").textContent = "Итоги: " + fmt.format(new Date(endMs));
+
+      function tick() {
+        const now = Date.now();
+        let left = Math.max(0, endMs - now);
+
+        const days = Math.floor(left / 86400000);
+        const hours = Math.floor((left % 86400000) / 3600000);
+        const mins = Math.floor((left % 3600000) / 60000);
+        const secs = Math.floor((left % 60000) / 1000);
+
+        $("tDays").textContent = pad2(days);
+        $("tHours").textContent = pad2(hours);
+        $("tMins").textContent = pad2(mins);
+        $("tSecs").textContent = pad2(secs);
+
+        const passed = Math.min(total, Math.max(0, now - startMs));
+        const pct = Math.round((passed / total) * 100);
+        $("progressFill").style.width = pct + "%";
+        $("progressPct").textContent = pct + "%";
+
+        // Дедлайн наступил на глазах пользователя — переходим на экран итогов.
+        if (left <= 0) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          state.data.status = "ended";
+          renderClosed();
+          showScreen("screenClosed");
+          toast("Время вышло — розыгрыш завершён", "info");
+        }
+      }
+
+      tick();
+      state.timerId = setInterval(tick, 1000);
+    }
+
+    /* ============================================================
+       БЛОК 35. РЕНДЕР ОСНОВНОГО ЭКРАНА
+       ============================================================ */
+    function renderMain() {
+      const d = state.data;
+
+      $("gTitle").textContent = d.title || "Розыгрыш";
+      $("gDesc").textContent = d.description || "";
+      $("gDesc").style.display = d.description ? "block" : "none";
+
+      const badge = $("statusBadge");
+      badge.className = "badge";
+      $("statusText").textContent = "Идёт";
+
+      renderPrizes("prizesList", d.prizes);
+      animateCounter(d.displayCount);
+      startTimer();
+
+      // Если пользователь уже участвовал ранее — сразу показываем успех.
+      if (state.joined) {
+        showScreen("screenSuccess");
+      } else {
+        showScreen("screenMain");
+      }
+    }
+
+    /* ============================================================
+       БЛОК 36. РЕНДЕР ЭКРАНА «ЗАВЕРШЁН»
+       ============================================================ */
+    function renderClosed() {
+      const d = state.data || {};
+      renderPrizes("prizesClosed", d.prizes);
+
+      const box = $("winnerBox");
+      if (d.winner && (d.winner.name || d.winner.username)) {
+        const who = d.winner.username ? "@" + d.winner.username : (d.winner.name || "Победитель");
+        box.style.display = "block";
+        box.innerHTML =
+          '<svg width="20" height="20" style="margin-bottom:6px"><use href="#ic-trophy"/></svg><br/>' +
+          "Победитель: <b>" + esc(who) + "</b>";
+        $("closedText").textContent = "Поздравляем победителя! Итоги также опубликованы в канале.";
+      } else {
+        box.style.display = "none";
+        $("closedText").textContent =
+          "Приём заявок закрыт. Итоги публикуются в канале организатора.";
+      }
+    }
+
+    /* ============================================================
+       БЛОК 37. ЗАГРУЗКА ДАННЫХ РОЗЫГРЫША
+       GET {API}/api/giveaway?id=...
+       ============================================================ */
+    async function loadGiveaway() {
+      showScreen("screenLoading");
+
+      if (!state.gid) {
+        $("errorTitle").textContent = "Нет ссылки на розыгрыш";
+        $("errorText").textContent =
+          "Открой Mini App кнопкой «Участвовать» под постом в канале — тогда всё подставится автоматически.";
+        showScreen("screenError");
+        return;
+      }
+
+      if (API_BASE.indexOf("REPLACE-ME") !== -1) {
+        $("errorTitle").textContent = "Не настроен адрес сервера";
+        $("errorText").textContent =
+          "В файле index.html замени константу API_BASE на адрес своего сервиса Render (шаг 4 инструкции).";
+        showScreen("screenError");
+        return;
+      }
+
+      try {
+        const r = await apiFetch("/api/giveaway?id=" + encodeURIComponent(state.gid), {
+          method: "GET"
+        });
+
+        if (!r.ok || !r.json || r.json.ok !== true) {
+          const code = r.json && r.json.error;
+          $("errorTitle").textContent = code === "not_found" ? "Розыгрыш не найден" : "Не удалось загрузить";
+          $("errorText").textContent = humanError(code, "Сервер недоступен. Попробуй ещё раз.");
+          showScreen("screenError");
+          return;
+        }
+
+        state.data = r.json.giveaway;
+        state.joined = !!r.json.joined;
+
+        if (state.data.status === "ended") {
+          renderClosed();
+          showScreen("screenClosed");
+        } else {
+          renderMain();
+        }
+      } catch (e) {
+        $("errorTitle").textContent = "Сервер недоступен";
+        $("errorText").textContent =
+          "Не удалось связаться с сервером. Если он бесплатный — может просыпаться до минуты. Нажми «Попробовать снова».";
+        showScreen("screenError");
+      }
+    }
+
+    /* ============================================================
+       БЛОК 38. КАПЧА «Cancelarka Captcha»
+       Клик → спиннер 1.2–1.8 сек → SVG-галочка штрихом + вибрация.
+       ============================================================ */
+    function initCaptcha() {
+      const box = $("captchaBox");
+
+      function pass() {
+        if (state.captchaPassed || state.captchaBusy) return;
+        state.captchaBusy = true;
+        box.classList.add("is-loading");
+        $("captchaTitle").textContent = "Проверяем…";
+        $("captchaHint").textContent = "Секунду, подтверждаем человечность";
+        haptic("light");
+
+        const delay = 1200 + Math.random() * 600; // 1.2–1.8 сек
+
+        setTimeout(function () {
+          state.captchaBusy = false;
+          state.captchaPassed = true;
+          box.classList.remove("is-loading");
+          box.classList.add("is-done");
+          box.setAttribute("aria-checked", "true");
+          $("captchaTitle").textContent = "Готово, ты человек";
+          $("captchaHint").textContent = "Теперь можно участвовать";
+
+          const btn = $("joinBtn");
+          btn.disabled = false;
+          $("joinNote").textContent = "Нажми кнопку — заявка уйдёт мгновенно.";
+
+          $("stickerWrap").classList.add("is-visible");
+          haptic("success");
+          toast("Капча пройдена", "ok");
+        }, delay);
+      }
+
+      box.addEventListener("click", pass);
+      box.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          pass();
+        }
+      });
+    }
+
+    /* ============================================================
+       БЛОК 39. RIPPLE-ЭФФЕКТ НА ГЛАВНОЙ КНОПКЕ
+       ============================================================ */
+    function attachRipple(btn) {
+      btn.addEventListener("pointerdown", function (ev) {
+        if (btn.disabled) return;
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const span = document.createElement("span");
+        span.className = "ripple";
+        span.style.width = size + "px";
+        span.style.height = size + "px";
+        span.style.left = (ev.clientX - rect.left - size / 2) + "px";
+        span.style.top = (ev.clientY - rect.top - size / 2) + "px";
+        btn.appendChild(span);
+        setTimeout(function () {
+          if (span.parentNode) span.parentNode.removeChild(span);
+        }, 620);
+      });
+    }
+
+    /* ============================================================
+       БЛОК 40. СОСТОЯНИЯ КНОПКИ: idle / loading / success / error
+       ============================================================ */
+    function setBtn(mode, label) {
+      const btn = $("joinBtn");
+      const icon = $("joinBtnIcon");
+      const text = $("joinBtnLabel");
+
+      btn.classList.remove("is-success", "is-error");
+      const oldSpin = btn.querySelector(".btn__spin");
+      if (oldSpin) oldSpin.remove();
+
+      if (mode === "loading") {
+        btn.disabled = true;
+        icon.style.display = "none";
+        const sp = document.createElement("span");
+        sp.className = "btn__spin";
+        btn.insertBefore(sp, text);
+        text.textContent = label || "Отправляем…";
+        return;
+      }
+
+      icon.style.display = "block";
+      text.textContent = label || "Участвовать";
+
+      if (mode === "success") {
+        btn.classList.add("is-success");
+        btn.disabled = true;
+        icon.innerHTML = '<use href="#ic-check-circle"/>';
+      } else if (mode === "error") {
+        btn.classList.add("is-error");
+        btn.disabled = false;
+        icon.innerHTML = '<use href="#ic-alert"/>';
+      } else {
+        btn.disabled = !state.captchaPassed;
+        icon.innerHTML = '<use href="#ic-spark"/>';
+      }
+    }
+
+    /* ============================================================
+       БЛОК 41. КОНФЕТТИ: 60 ЧАСТИЦ, 5 ПАСТЕЛЬНЫХ ЦВЕТОВ
+       ============================================================ */
+    function confetti() {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) return;
+
+      const layer = $("confettiLayer");
+      const colors = ["#dfe4ea", "#cfd8e3", "#e6dcf0", "#d9ead9", "#f2e2d5"];
+
+      for (let i = 0; i < 60; i++) {
+        const p = document.createElement("i");
+        p.className = "confetti";
+        p.style.left = (Math.random() * 100) + "%";
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
+        p.style.setProperty("--rot", (360 + Math.random() * 720) + "deg");
+        p.style.animationDuration = (2.4 + Math.random() * 1.8) + "s";
+        p.style.animationDelay = (Math.random() * 0.6) + "s";
+        p.style.width = (6 + Math.random() * 6) + "px";
+        p.style.height = (10 + Math.random() * 8) + "px";
+        layer.appendChild(p);
+        setTimeout(function () {
+          if (p.parentNode) p.parentNode.removeChild(p);
+        }, 5200);
+      }
+    }
+
+    /* ============================================================
+       БЛОК 42. ОТПРАВКА ЗАЯВКИ
+       POST {API}/api/join с { gid, initData }
+       initData передаём КАК ЕСТЬ — подпись проверяет сервер.
+       ============================================================ */
+    async function join() {
+      if (state.joining || state.joined) return;
+
+      if (!state.captchaPassed) {
+        toast("Сначала пройди капчу", "info");
+        return;
+      }
+
+      if (!tg || !tg.initData) {
+        toast("Открой розыгрыш кнопкой внутри Telegram", "err");
+        haptic("error");
+        return;
+      }
+
+      state.joining = true;
+      setBtn("loading", "Отправляем заявку…");
+      $("joinNote").textContent = "Не закрывай окно — идёт проверка подписи Telegram.";
+
+      try {
+        const r = await apiFetch("/api/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gid: state.gid, initData: tg.initData })
+        });
+
+        const code = r.json && r.json.error;
+
+        // Успех: новая заявка.
+        if (r.ok && r.json && r.json.ok === true) {
+          state.joined = true;
+          state.joining = false;
+          setBtn("success", "Заявка принята");
+          if (typeof r.json.displayCount === "number") {
+            state.data.displayCount = r.json.displayCount;
+          }
+          $("successText").textContent =
+            "Заявка принята. Мы объявим победителя в канале" +
+            (state.data.deadline ? " после дедлайна." : ", как только организатор завершит розыгрыш.");
+          showScreen("screenSuccess");
+          confetti();
+          haptic("success");
+          toast("Ты в игре!", "ok");
+          return;
+        }
+
+        // «Уже участвуешь» — тоже показываем экран успеха, без ошибки.
+        if (code === "already") {
+          state.joined = true;
+          state.joining = false;
+          setBtn("success", "Ты уже в игре");
+          $("successText").textContent = "Твоя заявка уже была принята раньше. Дубликаты не нужны.";
+          showScreen("screenSuccess");
+          haptic("success");
+          toast("Ты уже участвуешь", "ok");
+          return;
+        }
+
+        // Розыгрыш закрыт / время вышло — красивый экран итогов.
+        if (code === "closed" || code === "expired") {
+          state.joining = false;
+          state.data.status = "ended";
+          renderClosed();
+          showScreen("screenClosed");
+          haptic("error");
+          toast(humanError(code), "info");
+          return;
+        }
+
+        // Прочие ошибки — остаёмся на форме, даём повторить без перезагрузки.
+        state.joining = false;
+        setBtn("error", "Попробовать снова");
+        $("joinNote").textContent = humanError(code, "Не получилось отправить заявку. Попробуй ещё раз.");
+        toast(humanError(code), "err");
+        haptic("error");
+      } catch (e) {
+        state.joining = false;
+        setBtn("error", "Попробовать снова");
+        $("joinNote").textContent =
+          "Сервер недоступен. Подожди несколько секунд и нажми кнопку ещё раз.";
+        toast("Сервер недоступен. Попробуй снова.", "err");
+        haptic("error");
+      }
+    }
+
+    /* ============================================================
+       БЛОК 43. ЗАПАСНАЯ ССЫЛКА ДЛЯ GIF (onerror)
+       Если и запасная не грузится — просто прячем стикер.
+       ============================================================ */
+    function initStickers() {
+      ["stickerImg", "stickerImg2"].forEach(function (id) {
+        const img = $(id);
+        if (!img) return;
+        let triedFallback = false;
+        img.addEventListener("error", function () {
+          if (!triedFallback) {
+            triedFallback = true;
+            const fb = img.getAttribute("data-fallback");
+            if (fb) {
+              img.src = fb;
+              return;
+            }
+          }
+          img.style.display = "none";
+        });
+      });
+    }
+
+    /* ============================================================
+       БЛОК 44. ПРИВЯЗКА КНОПОК И СТАРТ ПРИЛОЖЕНИЯ
+       ============================================================ */
+    function bindUI() {
+      attachRipple($("joinBtn"));
+      attachRipple($("retryBtn"));
+      attachRipple($("backBtn"));
+      attachRipple($("refreshClosedBtn"));
+
+      $("joinBtn").addEventListener("click", join);
+      $("retryBtn").addEventListener("click", function () {
+        loadGiveaway();
+      });
+      $("backBtn").addEventListener("click", function () {
+        renderMain();
+      });
+      $("refreshClosedBtn").addEventListener("click", function () {
+        loadGiveaway();
+      });
+    }
+
+    function boot() {
+      initTelegram();
+      loadBackground();
+      initStickers();
+      initCaptcha();
+      bindUI();
+      state.gid = readGiveawayId();
+      loadGiveaway();
+    }
+
+    // Запускаемся после готовности DOM.
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>
