@@ -3,45 +3,42 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0b0d12" />
+<meta name="theme-color" content="#0e1118" />
 <title>Cancelarka — розыгрыши</title>
 <link rel="preload" as="image" href="https://i.imgur.com/fmDCGbP.png" />
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 /* ============================================================
-   1. ПАЛИТРА: ТЁМНОЕ СТЕКЛО
-   Графитовая база, дымчатые карточки, холодный стальной акцент
-   плюс глубокий индиго для статусов.
+   1. ПАЛИТРА
+   Стекло стало прозрачнее, чтобы фото читалось.
+   Blur умеренный — это главный источник плавности.
    ============================================================ */
 :root{
-  --void:#0b0d12;
-  --deep:#12151d;
-  --ink:#f2f4f8;
-  --ink-2:#9aa2b1;
-  --ink-3:#6b7382;
-  --glass:rgba(28,32,42,.55);
-  --glass-2:rgba(36,41,54,.68);
-  --edge:rgba(255,255,255,.10);
-  --edge-2:rgba(255,255,255,.16);
-  --steel-a:#8d97a8;
-  --steel-b:#cfd6e0;
-  --indigo:#7c83d4;
-  --indigo-2:#4a4f8f;
-  --ok:#5fc08a;
-  --err:#e08585;
-  --r-lg:28px;
-  --r-md:22px;
+  --void:#0e1118;
+  --ink:#f4f6fa;
+  --ink-2:#a8b0be;
+  --ink-3:#7b8392;
+  --glass:rgba(22,26,36,.34);
+  --glass-2:rgba(28,33,45,.42);
+  --edge:rgba(255,255,255,.14);
+  --edge-2:rgba(255,255,255,.22);
+  --steel-a:#9aa4b5;
+  --steel-b:#dde3ec;
+  --indigo:#8b92e0;
+  --ok:#6fd09a;
+  --err:#eb9a9a;
+  --r-lg:26px;
+  --r-md:20px;
   --r-pill:999px;
-  --blur:blur(18px) saturate(160%);
-  --blur-sm:blur(12px) saturate(150%);
+  --blur:blur(14px) saturate(140%);
   --shadow:
-    inset 0 1px 0 rgba(255,255,255,.14),
-    inset 0 -1px 0 rgba(0,0,0,.3),
-    0 2px 6px rgba(0,0,0,.35),
-    0 18px 44px rgba(0,0,0,.45);
+    inset 0 1px 0 rgba(255,255,255,.20),
+    0 1px 3px rgba(0,0,0,.28),
+    0 12px 32px rgba(0,0,0,.34);
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 
 /* ============================================================
@@ -55,240 +52,205 @@ button,.ns{user-select:none;-webkit-user-select:none}
 img{display:block;max-width:100%}
 
 /* ============================================================
-   3. ФОН: ГРАДИЕНТ СРАЗУ + ФОТО ПОСЛЕ onload
-   Фото чёткое, поверх — тёмная вуаль без blur.
+   3. ФОН — ФОТО ВИДНО
+   Вуаль сверху и снизу лёгкая, центр почти чистый.
+   Никаких blur на весь экран и никаких орбов поверх.
    ============================================================ */
 .bg-base{position:fixed;inset:0;z-index:-4;
-  background:
-    radial-gradient(120% 80% at 15% 0%,#1b2030 0%,rgba(27,32,48,0) 55%),
-    radial-gradient(100% 70% at 88% 10%,#232a3d 0%,rgba(35,42,61,0) 60%),
-    linear-gradient(170deg,#141824 0%,#0d1017 45%,#080a0f 100%)}
-.bg-photo{position:fixed;inset:0;z-index:-3;background-size:cover;background-position:center;
-  opacity:0;transition:opacity .5s ease;will-change:opacity;
-  animation:photoDrift 30s ease-in-out infinite}
-.bg-photo.on{opacity:.85}
-@keyframes photoDrift{
-  0%,100%{transform:scale(1.04) translate3d(0,0,0)}
-  50%{transform:scale(1.12) translate3d(-8px,-10px,0)}
-}
+  background:linear-gradient(165deg,#1a1f2e 0%,#12161f 50%,#0b0e14 100%)}
+.bg-photo{position:fixed;inset:0;z-index:-3;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  opacity:0;transition:opacity .6s ease}
+.bg-photo.on{opacity:1}
 .bg-veil{position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:linear-gradient(180deg,rgba(8,10,15,.55) 0%,rgba(8,10,15,.35) 40%,rgba(8,10,15,.72) 100%)}
-.bg-grain{position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.05;
-  background-image:radial-gradient(rgba(255,255,255,.6) .5px,transparent .5px);
-  background-size:3px 3px}
+  background:linear-gradient(180deg,
+    rgba(10,13,20,.42) 0%,
+    rgba(10,13,20,.14) 28%,
+    rgba(10,13,20,.10) 55%,
+    rgba(10,13,20,.38) 100%)}
+
+/* Мягкое свечение по краям — статичное, без filter и без анимации */
+.glow{position:fixed;z-index:-2;pointer-events:none;border-radius:50%;opacity:.5}
+.glow1{width:280px;height:280px;top:-110px;left:-110px;
+  background:radial-gradient(circle,rgba(139,146,224,.22),transparent 68%)}
+.glow2{width:260px;height:260px;bottom:-120px;right:-100px;
+  background:radial-gradient(circle,rgba(154,164,181,.18),transparent 68%)}
 
 /* ============================================================
-   4. ПЛАВАЮЩИЕ ORBS + СЕТКА-ЛИНИИ
-   ============================================================ */
-.orb{position:fixed;border-radius:50%;filter:blur(56px);z-index:-2;pointer-events:none;
-  animation:orbFloat 22s ease-in-out infinite}
-.orb1{width:240px;height:240px;top:-70px;left:-80px;opacity:.35;
-  background:radial-gradient(circle at 35% 35%,#5a6480,#2a3048)}
-.orb2{width:200px;height:200px;top:42%;right:-90px;opacity:.28;animation-delay:-7s;
-  background:radial-gradient(circle at 60% 40%,#6b71a8,#33385c)}
-.orb3{width:220px;height:220px;bottom:-80px;left:18%;opacity:.25;animation-delay:-13s;
-  background:radial-gradient(circle at 40% 60%,#4d5670,#232838)}
-@keyframes orbFloat{
-  0%,100%{transform:translate3d(0,0,0) scale(1)}
-  33%{transform:translate3d(18px,-22px,0) scale(1.08)}
-  66%{transform:translate3d(-14px,16px,0) scale(.94)}
-}
-.scanline{position:fixed;left:0;right:0;height:1px;z-index:-2;pointer-events:none;
-  background:linear-gradient(90deg,transparent,rgba(124,131,212,.35),transparent);
-  animation:scan 9s linear infinite}
-@keyframes scan{
-  0%{top:-2%;opacity:0}
-  10%{opacity:1}
-  90%{opacity:1}
-  100%{top:102%;opacity:0}
-}
-
-/* ============================================================
-   5. КАРКАС
+   4. КАРКАС
    ============================================================ */
 .app{position:relative;width:100%;max-width:430px;min-width:320px;margin:0 auto;
-  padding:calc(16px + var(--safe-t)) 15px calc(30px + var(--safe-b));
-  display:flex;flex-direction:column;gap:13px}
+  padding:calc(14px + var(--safe-t)) 14px calc(28px + var(--safe-b));
+  display:flex;flex-direction:column;gap:12px}
 
 /* ============================================================
-   6. СТЕКЛО + БЛИК + ОБВОДКА-ГРАДИЕНТ
+   5. СТЕКЛО
+   Один blur-слой на карточку. Блик — тонкая полоса на transform.
    ============================================================ */
 .glass{position:relative;background:var(--glass);border:1px solid var(--edge);
   border-radius:var(--r-lg);box-shadow:var(--shadow);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  overflow:hidden;isolation:isolate}
-.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:0;
-  pointer-events:none;padding:1px;
-  background:linear-gradient(140deg,rgba(255,255,255,.22),rgba(255,255,255,0) 40%,rgba(124,131,212,.18));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude}
-.glass::after{content:"";position:absolute;inset:-45% -65%;z-index:0;pointer-events:none;
-  background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.13) 50%,rgba(255,255,255,0) 60%);
-  transform:translateX(-32%);animation:sheen 11s ease-in-out infinite}
-.glass>*{position:relative;z-index:1}
+  overflow:hidden}
+.glass::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);
+  transform:translate3d(-120%,0,0);
+  animation:sheen 7s var(--ease) infinite}
 @keyframes sheen{
-  0%{transform:translateX(-40%)}
-  55%{transform:translateX(40%)}
-  100%{transform:translateX(-40%)}
+  0%{transform:translate3d(-120%,0,0)}
+  60%,100%{transform:translate3d(320%,0,0)}
 }
-.card{padding:17px}
+.card{padding:16px}
 
 /* ============================================================
-   7. ШАПКА, БЕЙДЖИ, ТИПОГРАФИКА
+   6. ШАПКА
    ============================================================ */
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .mark{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
-  border:1px solid var(--edge-2);backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);animation:markPulse 5s ease-in-out infinite}
-@keyframes markPulse{
-  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 rgba(124,131,212,0)}
-  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 18px rgba(124,131,212,.25)}
-}
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.05));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
 .bname{font-size:14.5px;font-weight:650;letter-spacing:.2px;line-height:1.2}
 .bsub{font-size:11px;color:var(--ink-3);margin-top:2px;line-height:1.35}
 
-.badge{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:var(--r-pill);
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:var(--r-pill);
   font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;
-  background:rgba(124,131,212,.16);color:#aeb4ee;border:1px solid rgba(124,131,212,.28);
-  backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm)}
-.badge.live{position:relative}
+  background:rgba(139,146,224,.18);color:#bcc2f5;border:1px solid rgba(139,146,224,.32)}
 .badge.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);
-  box-shadow:0 0 8px var(--ok);animation:blink 1.6s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-.badge.done{background:rgba(255,255,255,.07);color:var(--ink-3);border-color:var(--edge)}
+  animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.8)}}
+.badge.done{background:rgba(255,255,255,.08);color:var(--ink-3);border-color:var(--edge)}
 
-h1.title{margin:14px 0 0;font-size:27px;line-height:1.15;letter-spacing:-.6px;font-weight:700;
-  word-break:break-word;
-  background:linear-gradient(180deg,#ffffff,#b9c1cf);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+h1.title{margin:14px 0 0;font-size:26px;line-height:1.16;letter-spacing:-.5px;font-weight:700;
+  word-break:break-word;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
+  white-space:pre-wrap;word-break:break-word}
 
 .label{display:flex;align-items:center;gap:7px;margin:2px 2px 9px;font-size:10px;font-weight:700;
   letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3)}
 
 /* ============================================================
-   8. МАЛЕНЬКИЕ СТЕКЛЯННЫЕ ИКОНКИ-ПИЛЮЛИ
-   Именно то, что просила: меньше размер + сильное размытие.
+   7. ПИЛЮЛИ — без своего blur, родитель уже размыл
    ============================================================ */
-.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;
-  border-radius:var(--r-pill);background:rgba(255,255,255,.06);
-  border:1px solid var(--edge);backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);font-size:10.5px;color:var(--ink-2);
-  letter-spacing:.4px;transition:transform .2s ease,background .2s ease}
-.chip:active{transform:scale(.96)}
-.chip-ico{width:20px;height:20px;flex:0 0 20px;border-radius:7px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.03));
-  border:1px solid var(--edge-2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.chip-ico svg{width:12px;height:12px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 6px;
+  border-radius:var(--r-pill);background:rgba(255,255,255,.07);
+  border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  font-size:10.5px;color:var(--ink-2);letter-spacing:.4px;
+  transition:transform .18s var(--ease)}
+.chip:active{transform:scale(.95)}
+.chip-ico{width:20px;height:20px;flex:0 0 20px;border-radius:7px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  border:1px solid var(--edge-2)}
+.chip-ico svg{width:12px;height:12px}
 
 /* ============================================================
-   9. ТАЙМЕР
+   8. ТАЙМЕР — ПОЦИФРОВАЯ ПРОКРУТКА
+   Каждый разряд — колонка из двух цифр.
+   Меняется только тот разряд, который реально изменился.
    ============================================================ */
-.timer{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;padding:11px 12px;
+.timer{display:flex;align-items:flex-start;justify-content:center;gap:5px;
+  margin-top:14px;padding:12px 10px 10px;
   border-radius:var(--r-pill);background:var(--glass-2);border:1px solid var(--edge-2);
-  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 22px rgba(0,0,0,.4)}
-.tu{display:flex;flex-direction:column;align-items:center;min-width:44px}
-.tu b{font-size:21px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.1;
-  transition:transform .18s ease}
-.tu b.tick{animation:tickPop .35s ease}
-@keyframes tickPop{0%{transform:translateY(-4px);opacity:.5}100%{transform:translateY(0);opacity:1}}
-.tu span{font-size:9px;letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);margin-top:3px}
-.sep{font-size:16px;color:var(--ink-3);opacity:.5;transform:translateY(-6px)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.3)}
+.tu{display:flex;flex-direction:column;align-items:center;min-width:46px}
+.digits{display:flex;height:26px;overflow:hidden}
+.dg{position:relative;width:13px;height:26px;overflow:hidden}
+.dg i{position:absolute;left:0;width:100%;height:26px;line-height:26px;
+  font-style:normal;font-size:21px;font-weight:700;text-align:center;
+  font-variant-numeric:tabular-nums;color:#fff;
+  transition:transform .42s var(--ease),opacity .42s var(--ease)}
+.dg i.cur{transform:translate3d(0,0,0);opacity:1}
+.dg i.out{transform:translate3d(0,-100%,0);opacity:0}
+.dg i.in{transform:translate3d(0,100%,0);opacity:0}
+.tu span.cap{font-size:9px;letter-spacing:.9px;text-transform:uppercase;
+  color:var(--ink-3);margin-top:5px}
+.sep{font-size:17px;color:var(--ink-3);opacity:.45;line-height:26px}
 
 .pwrap{margin-top:13px}
 .phead{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-bottom:6px}
-.ptrack{height:8px;border-radius:var(--r-pill);background:rgba(255,255,255,.07);overflow:hidden;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
-.pfill{height:100%;width:0;border-radius:var(--r-pill);
+.ptrack{height:7px;border-radius:var(--r-pill);background:rgba(255,255,255,.09);overflow:hidden}
+.pfill{height:100%;width:100%;border-radius:var(--r-pill);
   background:linear-gradient(90deg,var(--steel-a),var(--steel-b),var(--indigo));
-  background-size:200% 100%;transition:width .6s cubic-bezier(.22,1,.36,1);
-  animation:flow 5s linear infinite;box-shadow:0 0 12px rgba(124,131,212,.5)}
-@keyframes flow{0%{background-position:0 50%}100%{background-position:200% 50%}}
+  transform:scaleX(0);transform-origin:left center;
+  transition:transform .8s var(--ease)}
 
 /* ============================================================
-   10. СЧЁТЧИК
+   9. СЧЁТЧИК
    ============================================================ */
 .cnt{display:flex;align-items:center;gap:13px}
 .cnt-ico{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.03));
-  border:1px solid var(--edge-2);backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-.cnt-num{font-size:29px;font-weight:750;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1;
-  background:linear-gradient(180deg,#fff,#a8b1c2);-webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent}
-.cnt-num.bump{animation:bump .5s cubic-bezier(.22,1,.36,1)}
-@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.cnt-num{font-size:28px;font-weight:750;letter-spacing:-.8px;font-variant-numeric:tabular-nums;
+  line-height:1;color:#fff}
+.cnt-num.bump{animation:bump .5s var(--ease)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
 .cnt-cap{font-size:12px;color:var(--ink-3);margin-top:5px}
 
 /* ============================================================
-   11. ПРИЗЫ: STAGGER + HOVER-СВЕЧЕНИЕ
+   10. ПРИЗЫ
    ============================================================ */
 .prizes{display:flex;flex-direction:column;gap:9px}
 .prize{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:var(--r-md);
   background:var(--glass-2);border:1px solid var(--edge);
-  backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 6px 16px rgba(0,0,0,.3);
-  opacity:0;transform:translateY(16px) scale(.97);
-  animation:riseIn .55s cubic-bezier(.22,1,.36,1) forwards;
-  transition:transform .25s ease,box-shadow .25s ease}
-.prize:active{transform:translateY(-2px) scale(1.01);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(124,131,212,.25)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.26);
+  opacity:0;transform:translate3d(0,14px,0);
+  animation:riseIn .5s var(--ease) forwards;
+  transition:transform .2s var(--ease)}
+.prize:active{transform:translate3d(0,-2px,0)}
 .prize-ico{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.03));
-  border:1px solid var(--edge-2);backdrop-filter:blur(8px)}
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  border:1px solid var(--edge-2)}
 .prize-ico svg{width:18px;height:18px}
 .prize-rank{font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);
   margin-bottom:3px;font-weight:700}
 .prize-txt{font-size:14px;line-height:1.45;font-weight:550;word-break:break-word}
-@keyframes riseIn{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes riseIn{to{opacity:1;transform:translate3d(0,0,0)}}
 
 /* ============================================================
-   12. ЛЕВИТИРУЮЩИЙ ПОДАРОК + КОЛЬЦА
+   11. ПОДАРОК — левитация на transform
    ============================================================ */
-.stage{display:grid;place-items:center;padding:4px 0 2px}
-.float{position:relative;width:150px;height:150px;display:grid;place-items:center;
-  animation:levitate 4.6s ease-in-out infinite}
-.halo{position:absolute;width:132px;height:132px;border-radius:50%;filter:blur(10px);
-  background:radial-gradient(circle at 50% 45%,rgba(124,131,212,.4),rgba(124,131,212,.1) 58%,transparent 72%);
-  animation:haloPulse 4.6s ease-in-out infinite}
-.ring{position:absolute;border-radius:50%;border:1px solid rgba(124,131,212,.25)}
-.ring1{width:120px;height:120px;animation:spinSlow 14s linear infinite}
-.ring2{width:144px;height:144px;border-style:dashed;border-color:rgba(255,255,255,.12);
-  animation:spinSlow 22s linear reverse infinite}
+.stage{display:grid;place-items:center;padding:2px 0}
+.float{position:relative;width:146px;height:146px;display:grid;place-items:center;
+  animation:levitate 4.4s ease-in-out infinite}
+.halo{position:absolute;width:126px;height:126px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,146,224,.30),rgba(139,146,224,.06) 58%,transparent 72%);
+  animation:haloPulse 4.4s ease-in-out infinite}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(139,146,224,.28)}
+.ring1{width:118px;height:118px;animation:spinSlow 16s linear infinite}
+.ring2{width:142px;height:142px;border-style:dashed;border-color:rgba(255,255,255,.14);
+  animation:spinSlow 26s linear infinite reverse}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
-.gshadow{position:absolute;bottom:6px;width:72px;height:11px;border-radius:50%;
-  background:rgba(0,0,0,.55);filter:blur(7px);animation:shPulse 4.6s ease-in-out infinite}
-.gsvg{position:relative;width:104px;height:104px;filter:drop-shadow(0 12px 20px rgba(0,0,0,.5))}
-.lid{transform-origin:52px 40px;animation:lidTilt 4.6s ease-in-out infinite}
-.spark{animation:sparkle 2.8s ease-in-out infinite;transform-origin:center}
+.gshadow{position:absolute;bottom:8px;width:70px;height:10px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);
+  animation:shPulse 4.4s ease-in-out infinite}
+.gsvg{position:relative;width:102px;height:102px}
+.lid{transform-origin:52px 40px;animation:lidTilt 4.4s ease-in-out infinite}
+.spark{animation:sparkle 2.6s ease-in-out infinite;transform-origin:center}
 .spark2{animation-delay:-.9s}
-.spark3{animation-delay:-1.8s}
-@keyframes levitate{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-15px) rotate(1.4deg)}}
-@keyframes haloPulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
+.spark3{animation-delay:-1.7s}
+@keyframes levitate{0%,100%{transform:translate3d(0,0,0) rotate(-1.4deg)}
+  50%{transform:translate3d(0,-14px,0) rotate(1.4deg)}}
+@keyframes haloPulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.09)}}
 @keyframes shPulse{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.22;transform:scale(.8)}}
 @keyframes lidTilt{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
 @keyframes sparkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
 
 /* ============================================================
-   13. КАПЧА
+   12. КАПЧА
    ============================================================ */
 .cap{display:flex;align-items:center;gap:11px;padding:13px;border-radius:var(--r-md);
   background:var(--glass-2);border:1px solid var(--edge);
-  backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .box{position:relative;width:29px;height:29px;flex:0 0 29px;border-radius:9px;
-  border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);
+  border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);
   display:grid;place-items:center;cursor:pointer;
-  transition:border-color .25s,background .25s,transform .15s}
-.box:active{transform:scale(.93)}
-.box.load{border-color:var(--indigo);box-shadow:0 0 14px rgba(124,131,212,.4)}
-.box.done{border-color:var(--ok);background:rgba(95,192,138,.14);cursor:default;
-  box-shadow:0 0 16px rgba(95,192,138,.35)}
-.spin{width:17px;height:17px;border-radius:50%;border:2.5px solid rgba(124,131,212,.25);
+  transition:border-color .25s,background .25s,transform .15s var(--ease)}
+.box:active{transform:scale(.92)}
+.box.load{border-color:var(--indigo)}
+.box.done{border-color:var(--ok);background:rgba(111,208,154,.16);cursor:default}
+.spin{width:17px;height:17px;border-radius:50%;border:2.5px solid rgba(139,146,224,.25);
   border-top-color:var(--indigo);animation:sp .75s linear infinite;display:none}
 .box.load .spin{display:block}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -301,87 +263,114 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
 .cap-t{font-size:13.5px;font-weight:600;line-height:1.3}
 .cap-h{font-size:10.5px;color:var(--ink-3);margin-top:3px;line-height:1.35}
 .cap-b{text-align:right;font-size:8px;line-height:1.5;color:var(--ink-3);flex:0 0 auto;max-width:88px}
-.cap-b b{display:block;font-size:8.5px;font-weight:700;color:#7d8595}
+.cap-b b{display:block;font-size:8.5px;font-weight:700;color:#8b93a3}
 
 /* ============================================================
-   14. КНОПКА + RIPPLE + SHIMMER-ПРОБЕГ
+   13. КНОПКА — блик на transform, не на left
    ============================================================ */
 .btn{position:relative;width:100%;margin-top:13px;padding:16px 18px;border:1px solid var(--edge-2);
   border-radius:var(--r-pill);background:linear-gradient(135deg,var(--steel-a),var(--steel-b));
   color:#12151d;font-family:var(--font);font-size:15.5px;font-weight:750;cursor:pointer;overflow:hidden;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 26px rgba(0,0,0,.45);
-  transition:transform .16s,opacity .25s,box-shadow .25s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px rgba(0,0,0,.36);
+  transition:transform .16s var(--ease),opacity .25s;
   display:flex;align-items:center;justify-content:center;gap:8px}
-.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
-  animation:btnShine 3.4s ease-in-out infinite}
-@keyframes btnShine{0%{left:-60%}55%{left:120%}100%{left:120%}}
-.btn:active:not(:disabled){transform:scale(.985)}
+.btn::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:translate3d(-150%,0,0);animation:btnShine 3.6s var(--ease) infinite}
+@keyframes btnShine{0%{transform:translate3d(-150%,0,0)}55%,100%{transform:translate3d(400%,0,0)}}
+.btn:active:not(:disabled){transform:scale(.98)}
 .btn:disabled{opacity:.42;cursor:not-allowed}
 .btn:disabled::after{display:none}
-.btn.ok{background:linear-gradient(135deg,#3f7f5c,#7fc9a0);color:#08130d}
-.btn.bad{background:linear-gradient(135deg,#7f4444,#d99a9a);color:#1a0d0d}
+.btn.ok{background:linear-gradient(135deg,#4a9070,#8ed9ae);color:#08130d}
+.btn.bad{background:linear-gradient(135deg,#8a4c4c,#e0a5a5);color:#1a0d0d}
 .btn-ghost{background:var(--glass-2);color:var(--ink);border-color:var(--edge-2);
-  backdrop-filter:var(--blur-sm);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .btn-ghost::after{display:none}
 .bspin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(0,0,0,.2);
   border-top-color:#12151d;animation:sp .7s linear infinite}
-.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);
   animation:rip .6s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(2.6);opacity:0}}
 .note{margin-top:9px;text-align:center;font-size:11px;color:var(--ink-3);line-height:1.45}
 
 /* ============================================================
-   15. СТИКЕР
+   14. СТИКЕР
    ============================================================ */
 .stw{display:none;justify-content:center;margin-top:13px}
-.stw.on{display:flex;animation:riseIn .5s ease forwards}
-.st{width:126px;height:126px;object-fit:contain;border-radius:20px;
-  animation:wiggle 2.8s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.stw.on{display:flex;animation:riseIn .5s var(--ease) forwards}
+.st{width:124px;height:124px;object-fit:contain;border-radius:20px;
+  animation:wiggle 2.8s ease-in-out infinite}
 @keyframes wiggle{
-  0%,100%{transform:translateY(0) rotate(-3deg)}
-  25%{transform:translateY(-8px) rotate(2deg)}
-  50%{transform:translateY(0) rotate(3deg)}
-  75%{transform:translateY(-5px) rotate(-2deg)}
+  0%,100%{transform:translate3d(0,0,0) rotate(-3deg)}
+  25%{transform:translate3d(0,-8px,0) rotate(2deg)}
+  50%{transform:translate3d(0,0,0) rotate(3deg)}
+  75%{transform:translate3d(0,-5px,0) rotate(-2deg)}
 }
 
 /* ============================================================
-   16. СКЕЛЕТОН
+   15. ЭКРАН ЗАГРУЗКИ "Подготовка Cancelarka giveaways..."
+   Кольцо SVG + бегущая полоса + пульс текста.
    ============================================================ */
-.sk{border-radius:11px;background:linear-gradient(100deg,rgba(255,255,255,.05) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.05) 70%);
-  background-size:220% 100%;animation:shim 1.35s linear infinite}
-@keyframes shim{0%{background-position:140% 0}100%{background-position:-40% 0}}
+.boot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 10px 22px}
+.boot-ring{position:relative;width:96px;height:96px;display:grid;place-items:center}
+.boot-ring svg{position:absolute;inset:0;width:96px;height:96px}
+.boot-ring .tr{stroke:rgba(255,255,255,.10)}
+.boot-ring .arc{stroke:url(#gi);stroke-linecap:round;
+  transform-origin:48px 48px;animation:sp 1.15s linear infinite}
+.boot-ring .arc2{stroke:rgba(255,255,255,.22);stroke-linecap:round;
+  transform-origin:48px 48px;animation:sp 1.9s linear infinite reverse}
+.boot-core{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  border:1px solid var(--edge-2);animation:corePulse 2s ease-in-out infinite}
+@keyframes corePulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+.boot-t{margin:20px 0 0;font-size:16px;font-weight:650;letter-spacing:-.2px;line-height:1.4;
+  animation:bootFade 2.2s ease-in-out infinite}
+@keyframes bootFade{0%,100%{opacity:.62}50%{opacity:1}}
+.boot-s{margin:7px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.boot-bar{margin-top:18px;width:170px;height:4px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,.10);overflow:hidden}
+.boot-bar i{display:block;width:40%;height:100%;border-radius:var(--r-pill);
+  background:linear-gradient(90deg,transparent,var(--steel-b),var(--indigo),transparent);
+  transform:translate3d(-100%,0,0);animation:bootRun 1.5s var(--ease) infinite}
+@keyframes bootRun{0%{transform:translate3d(-100%,0,0)}100%{transform:translate3d(350%,0,0)}}
+.boot-dots{display:flex;gap:6px;margin-top:16px}
+.boot-dots i{width:5px;height:5px;border-radius:50%;background:var(--ink-3);
+  animation:dotJump 1.3s ease-in-out infinite}
+.boot-dots i:nth-child(2){animation-delay:.16s}
+.boot-dots i:nth-child(3){animation-delay:.32s}
+@keyframes dotJump{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+
+/* Скелетон ниже загрузчика */
+.sk{border-radius:11px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.sk::after{content:"";position:absolute;top:0;left:0;width:50%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
+  transform:translate3d(-100%,0,0);animation:bootRun 1.4s linear infinite}
 .sk-b{width:88px;height:24px;border-radius:999px}
-.sk-t{height:28px;margin-top:15px;width:80%}
+.sk-t{height:26px;margin-top:15px;width:80%}
 .sk-l{height:12px;margin-top:9px}
 .sk-l.s{width:58%}
-.sk-p{height:58px;margin-top:15px;border-radius:999px}
-.sk-r{height:62px;margin-top:9px;border-radius:22px}
-.sk-btn{height:52px;margin-top:15px;border-radius:999px}
+.sk-p{height:56px;margin-top:15px;border-radius:999px}
 
 /* ============================================================
-   17. ЭКРАНЫ
+   16. ЭКРАНЫ
    ============================================================ */
-.scr{display:none;flex-direction:column;gap:13px}
-.scr.on{display:flex;animation:scrIn .45s cubic-bezier(.22,1,.36,1)}
-@keyframes scrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.scr{display:none;flex-direction:column;gap:12px}
+.scr.on{display:flex;animation:scrIn .4s var(--ease)}
+@keyframes scrIn{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
 
 /* ============================================================
-   18. УСПЕХ: КОНФЕТТИ + ГАЛОЧКА + ВОЛНЫ
+   17. УСПЕХ
    ============================================================ */
 .center{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px 4px}
-.pulse{position:relative;width:82px;height:82px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(95,192,138,.28),rgba(95,192,138,.06));
-  border:1px solid rgba(95,192,138,.35);backdrop-filter:var(--blur-sm);
-  animation:pOk 2.2s ease-in-out infinite}
+.pulse{position:relative;width:80px;height:80px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(111,208,154,.28),rgba(111,208,154,.06));
+  border:1px solid rgba(111,208,154,.38);animation:pOk 2.2s ease-in-out infinite}
 .pulse::before,.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;
-  border:1px solid rgba(95,192,138,.4);animation:wave 2.6s ease-out infinite}
+  border:1px solid rgba(111,208,154,.4);animation:wave 2.6s ease-out infinite}
 .pulse::after{animation-delay:1.3s}
-@keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
-@keyframes pOk{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-.ok-t{margin:16px 0 0;font-size:28px;font-weight:750;letter-spacing:-.7px;
-  background:linear-gradient(180deg,#fff,#9fe0bb);-webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent}
+@keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
+@keyframes pOk{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.ok-t{margin:16px 0 0;font-size:27px;font-weight:750;letter-spacing:-.6px;color:#fff}
 .ok-x{margin:9px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
 .conf{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
 .cf{position:absolute;top:-24px;border-radius:3px;animation:fall linear forwards}
@@ -391,43 +380,44 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
 }
 
 /* ============================================================
-   19. ЗАВЕРШЁН / ОШИБКА
+   18. ЗАВЕРШЁН / ОШИБКА
    ============================================================ */
-.big-ico{width:72px;height:72px;border-radius:24px;display:grid;place-items:center;margin:0 auto;
-  background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
-  border:1px solid var(--edge-2);backdrop-filter:var(--blur-sm);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);animation:levitate 5s ease-in-out infinite}
-.big-t{margin:15px 0 0;font-size:25px;font-weight:720;letter-spacing:-.5px;text-align:center}
+.big-ico{width:70px;height:70px;border-radius:23px;display:grid;place-items:center;margin:0 auto;
+  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.04));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+  animation:levitate 5s ease-in-out infinite}
+.big-t{margin:15px 0 0;font-size:24px;font-weight:720;letter-spacing:-.4px;text-align:center}
 .big-x{margin:9px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-2);text-align:center}
-.win{margin-top:13px;padding:13px;border-radius:var(--r-md);background:rgba(124,131,212,.14);
-  border:1px solid rgba(124,131,212,.28);font-size:13.5px;line-height:1.5;text-align:center;
-  backdrop-filter:var(--blur-sm);animation:riseIn .5s ease forwards}
+.win{margin-top:13px;padding:13px;border-radius:var(--r-md);background:rgba(139,146,224,.16);
+  border:1px solid rgba(139,146,224,.3);font-size:13.5px;line-height:1.5;text-align:center;
+  animation:riseIn .5s var(--ease) forwards}
 
 /* ============================================================
-   20. TOAST
+   19. TOAST
    ============================================================ */
 .th{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safe-b));z-index:90;
-  width:calc(100% - 30px);max-width:398px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  width:calc(100% - 28px);max-width:398px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{display:flex;align-items:center;gap:9px;padding:12px 15px;border-radius:var(--r-pill);
-  background:rgba(24,28,38,.82);border:1px solid var(--edge-2);
+  background:rgba(20,24,33,.72);border:1px solid var(--edge-2);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.55);
-  font-size:13px;line-height:1.4;font-weight:550;animation:tIn .32s cubic-bezier(.22,1,.36,1)}
-.toast.out{animation:tOut .3s ease forwards}
-.toast.ok{color:#9fe0bb}
-.toast.bad{color:#f0b3b3}
-@keyframes tIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes tOut{to{opacity:0;transform:translateY(12px) scale(.97)}}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 26px rgba(0,0,0,.45);
+  font-size:13px;line-height:1.4;font-weight:550;animation:tIn .3s var(--ease)}
+.toast.out{animation:tOut .28s ease forwards}
+.toast.ok{color:#a9e8c6}
+.toast.bad{color:#f4bcbc}
+@keyframes tIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+@keyframes tOut{to{opacity:0;transform:translate3d(0,10px,0)}}
 
 /* ============================================================
-   21. ПОДВАЛ
+   20. ПОДВАЛ
    ============================================================ */
-.foot{text-align:center;font-size:10px;color:var(--ink-3);line-height:1.6;padding:4px 8px 0;letter-spacing:.2px}
-.div{height:1px;margin:13px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent)}
+.foot{text-align:center;font-size:10px;color:var(--ink-3);line-height:1.6;padding:4px 8px 0;
+  letter-spacing:.2px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.div{height:1px;margin:13px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
 .meta{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);line-height:1.45}
 
 /* ============================================================
-   22. REDUCED MOTION + УЗКИЕ ЭКРАНЫ
+   21. REDUCED MOTION + УЗКИЕ ЭКРАНЫ
    ============================================================ */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
@@ -435,13 +425,15 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
   .prize{opacity:1;transform:none}
 }
 @media (max-width:359px){
-  h1.title{font-size:24px}
-  .tu{min-width:38px}
-  .tu b{font-size:18px}
-  .float{width:128px;height:128px}
-  .gsvg{width:90px;height:90px}
-  .cnt-num{font-size:25px}
+  h1.title{font-size:23px}
+  .tu{min-width:40px}
+  .dg{width:11px}
+  .dg i{font-size:18px}
+  .float{width:126px;height:126px}
+  .gsvg{width:88px;height:88px}
+  .cnt-num{font-size:24px}
   .cap-b{max-width:70px;font-size:7.5px}
+  .boot-t{font-size:14.5px}
 }
 </style>
 </head>
@@ -450,13 +442,10 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
 <div class="bg-base"></div>
 <div class="bg-photo" id="bgPhoto"></div>
 <div class="bg-veil"></div>
-<div class="bg-grain"></div>
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-<div class="orb orb3"></div>
-<div class="scanline"></div>
+<div class="glow glow1"></div>
+<div class="glow glow2"></div>
 
-<!-- SVG-СПРАЙТ: все иконки собственные -->
+<!-- SVG-СПРАЙТ: иконки без изменений -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gs" x1="0" y1="0" x2="1" y2="1">
   <stop offset="0%" stop-color="#e8edf5"/><stop offset="100%" stop-color="#8d97a8"/>
@@ -534,6 +523,24 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
 <!-- ЭКРАН ЗАГРУЗКИ -->
 <section class="scr on" id="sLoad">
   <div class="glass card">
+    <div class="boot">
+      <div class="boot-ring">
+        <svg viewBox="0 0 96 96">
+          <circle class="tr" cx="48" cy="48" r="42" fill="none" stroke-width="3"/>
+          <circle class="arc" cx="48" cy="48" r="42" fill="none" stroke-width="3"
+            stroke-dasharray="66 198"/>
+          <circle class="arc2" cx="48" cy="48" r="32" fill="none" stroke-width="2"
+            stroke-dasharray="30 171"/>
+        </svg>
+        <div class="boot-core"><svg width="22" height="22"><use href="#i-shield"/></svg></div>
+      </div>
+      <div class="boot-t">Подготовка Cancelarka giveaways...</div>
+      <div class="boot-s" id="bootHint">Подключаемся к серверу розыгрыша</div>
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-dots"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="glass card">
     <div class="row">
       <div class="brand">
         <div class="mark"><svg width="19" height="19"><use href="#i-shield"/></svg></div>
@@ -543,9 +550,7 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
     </div>
     <div class="sk sk-t"></div><div class="sk sk-l"></div><div class="sk sk-l s"></div><div class="sk sk-p"></div>
   </div>
-  <div class="glass card"><div class="sk sk-l s"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>
-  <div class="glass card"><div class="sk sk-r"></div><div class="sk sk-btn"></div></div>
-  <div class="foot">Загружаем розыгрыш…</div>
+  <div class="foot">Обычно это занимает пару секунд</div>
 </section>
 
 <!-- ОСНОВНОЙ ЭКРАН -->
@@ -562,18 +567,21 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
     <h1 class="title" id="gTitle">Розыгрыш</h1>
     <p class="desc" id="gDesc"></p>
 
-    <!-- Маленькие стеклянные пилюли вместо крупных иконок -->
     <div class="chips">
       <span class="chip"><span class="chip-ico"><svg><use href="#i-shield"/></svg></span>честно</span>
       <span class="chip"><span class="chip-ico"><svg><use href="#i-bolt"/></svg></span>мгновенно</span>
       <span class="chip"><span class="chip-ico"><svg><use href="#i-users"/></svg></span>1 заявка</span>
     </div>
 
+    <!-- Таймер: цифры создаются скриптом внутри .digits -->
     <div class="timer" id="timer">
-      <div class="tu"><b id="tD">00</b><span>дн</span></div><span class="sep">:</span>
-      <div class="tu"><b id="tH">00</b><span>час</span></div><span class="sep">:</span>
-      <div class="tu"><b id="tM">00</b><span>мин</span></div><span class="sep">:</span>
-      <div class="tu"><b id="tS">00</b><span>сек</span></div>
+      <div class="tu"><div class="digits" id="tD"></div><span class="cap">дн</span></div>
+      <span class="sep">:</span>
+      <div class="tu"><div class="digits" id="tH"></div><span class="cap">час</span></div>
+      <span class="sep">:</span>
+      <div class="tu"><div class="digits" id="tM"></div><span class="cap">мин</span></div>
+      <span class="sep">:</span>
+      <div class="tu"><div class="digits" id="tS"></div><span class="cap">сек</span></div>
     </div>
 
     <div class="pwrap" id="pwrap">
@@ -634,7 +642,6 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
       <div class="cap-b"><b>Cancelarka Captcha</b>privacy • terms</div>
     </div>
 
-    <!-- ЗАМЕНА GIF: положи свой файл в репозиторий и поменяй src на "sticker.gif" -->
     <div class="stw" id="stw">
       <img class="st" id="st1" src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
         data-fb="https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" alt="стикер" loading="lazy"/>
@@ -655,7 +662,7 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
   <div class="glass card">
     <div class="center">
       <div class="pulse"><svg width="42" height="42" viewBox="0 0 24 24">
-        <path d="M5 12.8l4.6 4.6L19 6.8" fill="none" stroke="#5fc08a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5 12.8l4.6 4.6L19 6.8" fill="none" stroke="#6fd09a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
       </svg></div>
       <h2 class="ok-t">Ты в игре!</h2>
       <p class="ok-x" id="okTxt">Заявка принята. Победителя объявим в канале.</p>
@@ -707,21 +714,21 @@ p.desc{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);white-s
 "use strict";
 
 /* ============================================================
-   НАСТРОЙКИ — ЗАМЕНИ ПОСЛЕ ШАГА 4
+   НАСТРОЙКИ — НЕ МЕНЯЛИСЬ
    ============================================================ */
 const API_BASE = "https://cancelarka-bot.onrender.com"; // ← твой адрес Render
 const BG_URL = "https://i.imgur.com/fmDCGbP.png";
-const BG_TIMEOUT = 4000;
+const BG_TIMEOUT = 6000;
 
-/* TELEGRAM */
+/* TELEGRAM — без изменений */
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 function initTg(){
   if(!tg) return;
   try{
     tg.ready(); tg.expand();
-    if(tg.setHeaderColor) tg.setHeaderColor("#0b0d12");
-    if(tg.setBackgroundColor) tg.setBackgroundColor("#0b0d12");
-    if(tg.setBottomBarColor) tg.setBottomBarColor("#0b0d12");
+    if(tg.setHeaderColor) tg.setHeaderColor("#0e1118");
+    if(tg.setBackgroundColor) tg.setBackgroundColor("#0e1118");
+    if(tg.setBottomBarColor) tg.setBottomBarColor("#0e1118");
     if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
   }catch(e){}
 }
@@ -734,14 +741,14 @@ function hap(k){
   }catch(e){}
 }
 
-/* ФОН: градиент сразу, фото после onload, таймаут 4с */
+/* ФОН: градиент сразу, фото после onload. Без анимации движения. */
 function loadBg(){
   const layer=document.getElementById("bgPhoto");
   const img=new Image(); let done=false;
-  const t=setTimeout(()=>{ if(done)return; done=true; img.src=""; },BG_TIMEOUT);
+  const t=setTimeout(()=>{ if(done)return; done=true; },BG_TIMEOUT);
   img.onload=()=>{ if(done)return; done=true; clearTimeout(t);
     layer.style.backgroundImage='url("'+BG_URL+'")';
-    requestAnimationFrame(()=>requestAnimationFrame(()=>layer.classList.add("on")));
+    requestAnimationFrame(()=>layer.classList.add("on"));
   };
   img.onerror=()=>{ if(done)return; done=true; clearTimeout(t); };
   img.src=BG_URL;
@@ -749,12 +756,13 @@ function loadBg(){
 
 /* ХЕЛПЕРЫ */
 const $=(id)=>document.getElementById(id);
+const RM=window.matchMedia("(prefers-reduced-motion: reduce)");
 function show(id){
   document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));
   const el=$(id); if(el) el.classList.add("on");
   window.scrollTo({top:0});
 }
-const p2=(n)=>String(n).padStart(2,"0");
+const p2=(n)=>String(Math.max(0,n)).padStart(2,"0");
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 
 /* TOAST */
@@ -764,10 +772,10 @@ function toast(msg,kind){
   const ic=k==="ok"?"#i-check":k==="bad"?"#i-alert":"#i-info";
   el.innerHTML='<svg width="17" height="17" style="flex:0 0 17px"><use href="'+ic+'"/></svg><span>'+esc(msg)+"</span>";
   $("th").appendChild(el);
-  setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),320)},3200);
+  setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),300)},3200);
 }
 
-/* ID РОЗЫГРЫША */
+/* ID РОЗЫГРЫША — без изменений */
 function readGid(){
   const q=new URLSearchParams(location.search);
   let g=q.get("g");
@@ -776,9 +784,9 @@ function readGid(){
   return g?String(g).trim():"";
 }
 
-const S={gid:"",data:null,cap:false,capBusy:false,joining:false,joined:false,timer:null,raf:null,lastSec:null};
+const S={gid:"",data:null,cap:false,capBusy:false,joining:false,joined:false,timer:null,raf:null,lastPct:-1};
 
-/* FETCH С ТАЙМАУТОМ */
+/* FETCH — без изменений */
 async function api(path,opt){
   const c=new AbortController();
   const t=setTimeout(()=>c.abort(),45000);
@@ -804,17 +812,67 @@ function human(code,fb){
   return m[code]||fb||"Что-то пошло не так.";
 }
 
+/* ============================================================
+   ПОЦИФРОВЫЙ ТАЙМЕР
+   Каждый разряд — отдельная колонка. При смене значения
+   старая цифра уезжает вверх, новая приезжает снизу.
+   Меняется ТОЛЬКО изменившийся разряд.
+   ============================================================ */
+function buildDigits(hostId){
+  const host=$(hostId);
+  if(host.childElementCount) return;
+  for(let i=0;i<2;i++){
+    const col=document.createElement("div");
+    col.className="dg";
+    const cur=document.createElement("i");
+    cur.className="cur"; cur.textContent="0";
+    col.appendChild(cur);
+    host.appendChild(col);
+  }
+}
+
+function setDigits(hostId,value){
+  const host=$(hostId);
+  const s=p2(value);
+  for(let i=0;i<2;i++){
+    const col=host.children[i];
+    if(!col) continue;
+    const cur=col.querySelector("i.cur");
+    if(!cur || cur.textContent===s[i]) continue;
+
+    // Reduced motion: просто меняем текст.
+    if(RM.matches){ cur.textContent=s[i]; continue; }
+
+    // Новая цифра стартует снизу.
+    const next=document.createElement("i");
+    next.className="in"; next.textContent=s[i];
+    col.appendChild(next);
+
+    // Запускаем переход в следующем кадре.
+    requestAnimationFrame(()=>{
+      cur.classList.remove("cur"); cur.classList.add("out");
+      next.classList.remove("in"); next.classList.add("cur");
+    });
+
+    // Убираем старую после анимации.
+    setTimeout(()=>{ if(cur.parentNode) cur.remove(); },480);
+  }
+}
+
 /* СЧЁТЧИК С ДОКРУТКОЙ */
 function count(to,bump){
   const el=$("cntNum"); const n=Math.max(0,parseInt(to,10)||0);
-  if(bump){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=n.toLocaleString("ru-RU");return}
+  if(bump&&!RM.matches){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
+  if(RM.matches){el.textContent=n.toLocaleString("ru-RU");return}
   const from=parseInt(String(el.textContent).replace(/\D/g,""),10)||0;
-  const dur=bump?450:1100; const st=performance.now();
+  if(from===n){el.textContent=n.toLocaleString("ru-RU");return}
+  const dur=bump?450:1000; const st=performance.now();
   if(S.raf) cancelAnimationFrame(S.raf);
+  let lastShown=-1;
   function step(now){
     const p=Math.min(1,(now-st)/dur); const e=1-Math.pow(1-p,3);
-    el.textContent=Math.round(from+(n-from)*e).toLocaleString("ru-RU");
+    const v=Math.round(from+(n-from)*e);
+    if(v!==lastShown){ el.textContent=v.toLocaleString("ru-RU"); lastShown=v; }
     if(p<1) S.raf=requestAnimationFrame(step);
   }
   S.raf=requestAnimationFrame(step);
@@ -844,21 +902,26 @@ function startTimer(){
     $("dlTxt").textContent="Без ограничения по времени"; return;
   }
   $("timer").style.display="flex"; $("pwrap").style.display="block";
+  ["tD","tH","tM","tS"].forEach(buildDigits);
+
   const end=Number(d.deadline), st=Number(d.createdAt||(end-3600000)), total=Math.max(1,end-st);
   $("dlTxt").textContent="Итоги: "+new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(end));
+  S.lastPct=-1;
 
-  function set(id,val){
-    const el=$(id); const s=p2(val);
-    if(el.textContent!==s){el.textContent=s;el.classList.remove("tick");void el.offsetWidth;el.classList.add("tick")}
-  }
   function tick(){
     const now=Date.now(); const left=Math.max(0,end-now);
-    set("tD",Math.floor(left/86400000));
-    set("tH",Math.floor(left%86400000/3600000));
-    set("tM",Math.floor(left%3600000/60000));
-    set("tS",Math.floor(left%60000/1000));
+    setDigits("tD",Math.floor(left/86400000));
+    setDigits("tH",Math.floor(left%86400000/3600000));
+    setDigits("tM",Math.floor(left%3600000/60000));
+    setDigits("tS",Math.floor(left%60000/1000));
+
+    // Прогресс пишем в DOM только когда целый процент изменился.
     const pct=Math.round(Math.min(total,Math.max(0,now-st))/total*100);
-    $("pFill").style.width=pct+"%"; $("pPct").textContent=pct+"%";
+    if(pct!==S.lastPct){
+      $("pFill").style.transform="scaleX("+(pct/100)+")";
+      $("pPct").textContent=pct+"%";
+      S.lastPct=pct;
+    }
     if(left<=0){clearInterval(S.timer);S.timer=null;S.data.status="ended";renderEnd();show("sEnd");toast("Время вышло","info")}
   }
   tick(); S.timer=setInterval(tick,1000);
@@ -872,7 +935,9 @@ function renderMain(){
   renderPrizes("prizes",d.prizes);
   count(d.displayCount,false);
   startTimer();
-  show(S.joined?"sOk":"sMain");
+  // Если уже участвовал — возвращаемся к меню розыгрыша, а не на экран успеха.
+  show("sMain");
+  if(S.joined){ setBtn("ok","Ты уже в игре"); $("joinNote").textContent="Заявка принята. Ждём итогов."; }
 }
 
 function renderEnd(){
@@ -893,6 +958,7 @@ function renderEnd(){
 /* ЗАГРУЗКА */
 async function load(){
   show("sLoad");
+  if($("bootHint")) $("bootHint").textContent="Подключаемся к серверу розыгрыша";
   if(!S.gid){
     $("errT").textContent="Нет ссылки на розыгрыш";
     $("errX").textContent="Открой Mini App кнопкой под постом в канале.";
@@ -911,6 +977,7 @@ async function load(){
       $("errX").textContent=human(c,"Сервер недоступен.");
       return show("sErr");
     }
+    if($("bootHint")) $("bootHint").textContent="Готово";
     S.data=r.json.giveaway;
     if(S.data.status==="ended"){renderEnd();show("sEnd")}else renderMain();
   }catch(e){
@@ -920,7 +987,7 @@ async function load(){
   }
 }
 
-/* КАПЧА */
+/* КАПЧА — логика без изменений */
 function initCap(){
   const box=$("capBox");
   function pass(){
@@ -971,26 +1038,26 @@ function setBtn(mode,label){
   else{b.disabled=!S.cap;ic.innerHTML='<use href="#i-spark"/>'}
 }
 
-/* КОНФЕТТИ: 60 частиц, 5 пастельных цветов */
+/* КОНФЕТТИ: 45 частиц вместо 60 — легче для телефона */
 function confetti(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(RM.matches) return;
   const L=$("conf"), cols=["#cfd6e0","#aeb4ee","#9fe0bb","#e8d5b7","#d5b7d9"];
-  for(let i=0;i<60;i++){
+  for(let i=0;i<45;i++){
     const p=document.createElement("i");
     p.className="cf";
     p.style.left=(Math.random()*100)+"%";
     p.style.background=cols[i%cols.length];
     p.style.setProperty("--dx",(Math.random()*160-80)+"px");
     p.style.setProperty("--rot",(360+Math.random()*720)+"deg");
-    p.style.animationDuration=(2.4+Math.random()*1.8)+"s";
-    p.style.animationDelay=(Math.random()*.6)+"s";
-    p.style.width=(6+Math.random()*6)+"px";
-    p.style.height=(10+Math.random()*8)+"px";
-    L.appendChild(p); setTimeout(()=>p.remove(),5200);
+    p.style.animationDuration=(2.4+Math.random()*1.6)+"s";
+    p.style.animationDelay=(Math.random()*.5)+"s";
+    p.style.width=(6+Math.random()*5)+"px";
+    p.style.height=(10+Math.random()*7)+"px";
+    L.appendChild(p); setTimeout(()=>p.remove(),4800);
   }
 }
 
-/* ОТПРАВКА ЗАЯВКИ */
+/* ОТПРАВКА ЗАЯВКИ — контракт с сервером не изменился */
 async function join(){
   if(S.joining||S.joined) return;
   if(!S.cap) return toast("Сначала пройди капчу","info");
@@ -1007,7 +1074,6 @@ async function join(){
     if(r.ok&&r.json&&r.json.ok===true){
       S.joined=true; S.joining=false;
       setBtn("ok","Заявка принята");
-      // Число на кнопке выросло — обновляем счётчик с bump-анимацией.
       if(typeof r.json.displayCount==="number"){S.data.displayCount=r.json.displayCount;count(r.json.displayCount,true)}
       $("okTxt").textContent="Заявка принята. Победителя объявим в канале"+(S.data.deadline?" после дедлайна.":", когда организатор завершит розыгрыш.");
       show("sOk"); confetti(); hap("ok"); toast("Ты в игре!","ok"); return;
