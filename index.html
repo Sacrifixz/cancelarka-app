@@ -14,12 +14,12 @@
    ============================================================ */
 :root{
   --void:#0e1118;
-  --ink:#ffffff;
-  --ink-2:#dfe4ec;
-  --ink-3:#b3bac6;
+  --ink:#151922;
+  --ink-2:#2c323d;
+  --ink-3:#4d5563;
   /* Главное изменение: белая основа вместо тёмной */
-  --glass:rgba(255,255,255,.07);
-  --glass-2:rgba(255,255,255,.09);
+  --glass:rgba(255,255,255,.42);
+  --glass-2:rgba(255,255,255,.50);
   --edge:rgba(255,255,255,.20);
   --edge-2:rgba(255,255,255,.30);
   --steel-a:#aab4c5;
@@ -30,7 +30,7 @@
   --r-lg:26px;
   --r-md:20px;
   --r-pill:999px;
-  --blur:blur(16px) saturate(150%);
+  --blur:blur(9px) saturate(120%);
   --shadow:
     inset 0 1px 0 rgba(255,255,255,.28),
     inset 0 -1px 0 rgba(255,255,255,.06),
@@ -86,7 +86,10 @@ img{display:block;max-width:100%}
 .glass{position:relative;background:var(--glass);border:1px solid var(--edge);
   border-radius:var(--r-lg);box-shadow:var(--shadow);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  overflow:hidden}
+  overflow:hidden;
+  transform:translateZ(0);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  will-change:backdrop-filter}
 .glass::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;
   pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);
@@ -100,7 +103,12 @@ img{display:block;max-width:100%}
 
 /* Мягкая тень под текстом — чтобы читалось на любом фото,
    но сама карточка остаётся прозрачной */
-.txt-sh{text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 12px rgba(0,0,0,.35)}
+.txt-sh{
+  text-shadow:
+    0 0 2px rgba(255,255,255,.95),
+    0 0 5px rgba(255,255,255,.8),
+    0 1px 0 rgba(255,255,255,.9);
+  -webkit-text-stroke:.2px rgba(255,255,255,.5)}
 
 /* ============================================================
    6. ШАПКА
@@ -122,7 +130,7 @@ img{display:block;max-width:100%}
 .badge.done{background:rgba(255,255,255,.12);color:var(--ink-3);border-color:var(--edge)}
 
 h1.title{margin:14px 0 0;font-size:26px;line-height:1.16;letter-spacing:-.5px;font-weight:700;
-  word-break:break-word;color:#fff}
+  word-break:break-word;color:var(--ink)}
 p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   white-space:pre-wrap;word-break:break-word}
 
@@ -156,8 +164,8 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .dg{position:relative;width:13px;height:26px;overflow:hidden}
 .dg i{position:absolute;left:0;width:100%;height:26px;line-height:26px;
   font-style:normal;font-size:21px;font-weight:700;text-align:center;
-  font-variant-numeric:tabular-nums;color:#fff;
-  text-shadow:0 1px 4px rgba(0,0,0,.5);
+  font-variant-numeric:tabular-nums;color:var(--ink);
+  text-shadow:0 0 3px rgba(255,255,255,.9);
   transition:transform .42s var(--ease),opacity .42s var(--ease)}
 .dg i.cur{transform:translate3d(0,0,0);opacity:1}
 .dg i.out{transform:translate3d(0,-100%,0);opacity:0}
@@ -182,7 +190,7 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));
   border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
 .cnt-num{font-size:28px;font-weight:750;letter-spacing:-.8px;font-variant-numeric:tabular-nums;
-  line-height:1;color:#fff}
+  line-height:1;color:var(--ink)}
 .cnt-num.bump{animation:bump .5s var(--ease)}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
 .cnt-cap{font-size:12px;color:var(--ink-3);margin-top:5px}
@@ -192,10 +200,10 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    ============================================================ */
 .prizes{display:flex;flex-direction:column;gap:9px}
 .prize{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:var(--r-md);
-  background:rgba(255,255,255,.09);border:1px solid var(--edge);
+  background:rgba(255,255,255,.46);border:1px solid var(--edge);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 12px rgba(0,0,0,.2);
-  opacity:0;transform:translate3d(0,14px,0);
+  transform:translate3d(0,14px,0);
   animation:riseIn .5s var(--ease) forwards;
   transition:transform .2s var(--ease)}
 .prize:active{transform:translate3d(0,-2px,0)}
@@ -205,8 +213,8 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .prize-ico svg{width:18px;height:18px}
 .prize-rank{font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);
   margin-bottom:3px;font-weight:700}
-.prize-txt{font-size:14px;line-height:1.45;font-weight:550;word-break:break-word;color:#fff}
-@keyframes riseIn{to{opacity:1;transform:translate3d(0,0,0)}}
+.prize-txt{font-size:14px;line-height:1.45;font-weight:550;word-break:break-word;color:var(--ink)}
+@keyframes riseIn{from{transform:translate3d(0,14px,0)}to{transform:translate3d(0,0,0)}}
 
 /* ============================================================
    11. ПОДАРОК
@@ -283,12 +291,14 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .btn:disabled::after{display:none}
 .btn.ok{background:linear-gradient(135deg,#54a37e,#9be3bd);color:#08130d}
 .btn.bad{background:linear-gradient(135deg,#965454,#e8b0b0);color:#1a0d0d}
-.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:var(--edge-2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+.btn-ghost{background:rgba(255,255,255,.46);color:var(--ink);border-color:var(--edge-2);
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  transform:translateZ(0);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .btn-ghost::after{display:none}
 .bspin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(0,0,0,.2);
   border-top-color:#12151d;animation:sp .7s linear infinite}
-.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.22);transform:scale(0);
   animation:rip .6s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(2.6);opacity:0}}
 .note{margin-top:9px;text-align:center;font-size:11px;color:var(--ink-3);line-height:1.45}
@@ -368,7 +378,7 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .pulse::after{animation-delay:1.3s}
 @keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
 @keyframes pOk{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.ok-t{margin:16px 0 0;font-size:27px;font-weight:750;letter-spacing:-.6px;color:#fff}
+.ok-t{margin:16px 0 0;font-size:27px;font-weight:750;letter-spacing:-.6px;color:var(--ink)}
 .ok-x{margin:9px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
 .conf{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
 .cf{position:absolute;top:-24px;border-radius:3px;animation:fall linear forwards}
@@ -396,11 +406,11 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .th{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safe-b));z-index:90;
   width:calc(100% - 28px);max-width:398px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{display:flex;align-items:center;gap:9px;padding:12px 15px;border-radius:var(--r-pill);
-  background:rgba(255,255,255,.14);border:1px solid var(--edge-2);
+  background:rgba(255,255,255,.62);border:1px solid var(--edge-2);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 26px rgba(0,0,0,.35);
-  font-size:13px;line-height:1.4;font-weight:550;color:#fff;
-  text-shadow:0 1px 3px rgba(0,0,0,.5);
+  font-size:13px;line-height:1.4;font-weight:600;color:var(--ink);
+  text-shadow:0 0 3px rgba(255,255,255,.9);
   animation:tIn .3s var(--ease)}
 .toast.out{animation:tOut .28s ease forwards}
 .toast.ok{color:#bdf0d5}
@@ -411,8 +421,8 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 /* ============================================================
    20. ПОДВАЛ
    ============================================================ */
-.foot{text-align:center;font-size:10px;color:var(--ink-3);line-height:1.6;padding:4px 8px 0;
-  letter-spacing:.2px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+ .foot{text-align:center;font-size:10px;color:#eef1f6;line-height:1.6;padding:4px 8px 0;
+  letter-spacing:.2px;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7)}
 .div{height:1px;margin:13px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
 .meta{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);line-height:1.45}
 
@@ -442,9 +452,7 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 </head>
 <body>
 
-<div class="bg-base"></div>
 <div class="bg-photo" id="bgPhoto"></div>
-<div class="bg-veil"></div>
 
 <!-- SVG-СПРАЙТ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
