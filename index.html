@@ -60,22 +60,18 @@ img{display:block;max-width:100%}
    ============================================================ */
 .bg-base{position:fixed;inset:0;z-index:-4;
   background:linear-gradient(165deg,#1a1f2e 0%,#12161f 50%,#0b0e14 100%)}
-.bg-photo{position:fixed;inset:0;z-index:-3;
+/* ФОН: локальный файл, виден сразу, без загрузчика */
+.bg-photo{position:fixed;inset:0;z-index:0;
+  background-image:url("bg.png");
   background-size:cover;background-position:center top;background-repeat:no-repeat;
-  opacity:0;transition:opacity .6s ease}
-.bg-photo.on{opacity:1}
-.bg-veil{position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:linear-gradient(180deg,
-    rgba(10,13,20,.06) 0%,
-    rgba(10,13,20,.02) 22%,
-    rgba(10,13,20,.04) 60%,
-    rgba(10,13,20,.20) 100%)}
+  pointer-events:none}
+
 
 /* ============================================================
    4. КАРКАС
    Короткие экраны центрируются, длинные скроллятся как обычно.
    ============================================================ */
-.app{position:relative;width:100%;max-width:430px;min-width:320px;margin:0 auto;
+.app{position:relative;z-index:1;width:100%;max-width:430px;min-width:320px;margin:0 auto;
   padding:calc(12px + var(--safe-t)) 14px calc(26px + var(--safe-b));
   display:flex;flex-direction:column;gap:12px;min-height:100vh}
 
@@ -709,7 +705,7 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    НАСТРОЙКИ — НЕ МЕНЯЛИСЬ
    ============================================================ */
 const API_BASE = "https://cancelarka-bot.onrender.com";
-const BG_URL = "https://i.imgur.com/fmDCGbP.png";
+const BG_URL = "bg.png";
 const BG_TIMEOUT = 6000;
 
 /* TELEGRAM */
@@ -734,16 +730,16 @@ function hap(k){
 }
 
 /* ФОН */
+/* Фон уже задан в CSS. Здесь только запасной вариант,
+   если локального файла вдруг нет. */
 function loadBg(){
   const layer=document.getElementById("bgPhoto");
-  const img=new Image(); let done=false;
-  const t=setTimeout(()=>{ if(done)return; done=true; },BG_TIMEOUT);
-  img.onload=()=>{ if(done)return; done=true; clearTimeout(t);
+  if(!layer) return;
+  const img=new Image();
+  img.onerror=function(){
     layer.style.backgroundImage='url("'+BG_URL+'")';
-    requestAnimationFrame(()=>layer.classList.add("on"));
   };
-  img.onerror=()=>{ if(done)return; done=true; clearTimeout(t); };
-  img.src=BG_URL;
+  img.src="bg.png";
 }
 
 /* ХЕЛПЕРЫ */
@@ -834,6 +830,9 @@ function setDigits(hostId,value){
     const cur=col.querySelector("i.cur");
     if(!cur || cur.textContent===s[i]) continue;
     if(RM.matches){ cur.textContent=s[i]; continue; }
+    // Убираем зависшие цифры от предыдущих тиков.
+const stale=col.querySelectorAll("i.out");
+for(let k=0;k<stale.length;k++) stale[k].remove();
     const next=document.createElement("i");
     next.className="in"; next.textContent=s[i];
     col.appendChild(next);
@@ -902,7 +901,7 @@ function startTimer(){
     setDigits("tS",Math.floor(left%60000/1000));
     const pct=Math.round(Math.min(total,Math.max(0,now-st))/total*100);
     if(pct!==S.lastPct){
-      $("pFill").style.transform="scaleX("+(pct/100)+")";
+     $("pFill").style.transform="scaleX("+Math.max(0.02,pct/100)+")";
       $("pPct").textContent=pct+"%";
       S.lastPct=pct;
     }
@@ -920,7 +919,15 @@ function renderMain(){
   count(d.displayCount,false);
   startTimer();
   show("sMain");
-  if(S.joined){ setBtn("ok","Ты уже в игре"); $("joinNote").textContent="Заявка принята. Ждём итогов."; }
+  if(S.joined){
+  setBtn("ok","Ты уже в игре");
+  $("joinNote").textContent="Заявка принята. Ждём итогов.";
+  $("capBox").classList.remove("load");
+  $("capBox").classList.add("done");
+  $("capT").textContent="Готово, ты человек";
+  $("capH").textContent="Заявка уже отправлена";
+  $("stw").classList.add("on");
+}
 }
 
 function renderEnd(){
