@@ -10,82 +10,71 @@
 <style>
 /* ============================================================
    1. ПАЛИТРА
-   Стекло стало прозрачнее, чтобы фото читалось.
-   Blur умеренный — это главный источник плавности.
    ============================================================ */
 :root{
-  --void:#0e1118;
-  --ink:#f4f6fa;
-  --ink-2:#a8b0be;
-  --ink-3:#7b8392;
-  --glass:rgba(22,26,36,.34);
-  --glass-2:rgba(28,33,45,.42);
-  --edge:rgba(255,255,255,.14);
-  --edge-2:rgba(255,255,255,.22);
-  --steel-a:#9aa4b5;
-  --steel-b:#dde3ec;
-  --indigo:#8b92e0;
-  --ok:#6fd09a;
-  --err:#eb9a9a;
+  --ink:#ffffff;
+  --ink-2:#e4e9f0;
+  --ink-3:#c0c7d2;
+  --glass:rgba(255,255,255,.08);
+  --glass-2:rgba(255,255,255,.10);
+  --edge:rgba(255,255,255,.22);
+  --edge-2:rgba(255,255,255,.32);
+  --steel-a:#aab4c5;
+  --steel-b:#e6ebf3;
+  --indigo:#9aa1ea;
+  --ok:#7fdca8;
+  --err:#f0a5a5;
   --r-lg:26px;
   --r-md:20px;
   --r-pill:999px;
-  --blur:blur(14px) saturate(140%);
+  --blur:blur(16px) saturate(150%);
   --shadow:
-    inset 0 1px 0 rgba(255,255,255,.20),
-    0 1px 3px rgba(0,0,0,.28),
-    0 12px 32px rgba(0,0,0,.34);
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    0 2px 8px rgba(0,0,0,.20),
+    0 14px 36px rgba(0,0,0,.24);
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
+  --top-clear:19vh;
 }
 
 /* ============================================================
-   2. СБРОС
+   2. СБРОС + ЗАПРЕТ КОПИРОВАНИЯ
+   Долгое нажатие нигде не вызывает меню «Копировать ссылку».
    ============================================================ */
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;min-height:100%;background:var(--void);color:var(--ink);
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;user-select:none;
+  -webkit-user-drag:none}
+html,body{margin:0;padding:0;min-height:100%;background:#0e1118;color:var(--ink);
   font-family:var(--font);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body{position:relative;overflow-x:hidden}
-button,.ns{user-select:none;-webkit-user-select:none}
-img{display:block;max-width:100%}
+img{display:block;max-width:100%;pointer-events:none;-webkit-user-drag:none}
+button{font-family:var(--font)}
 
 /* ============================================================
-   3. ФОН — ФОТО ВИДНО
-   Вуаль сверху и снизу лёгкая, центр почти чистый.
-   Никаких blur на весь экран и никаких орбов поверх.
+   3. ФОН — ТОЛЬКО ФОТО
+   Никаких градиентов и вуалей поверх.
+   Пока фото грузится — нейтральная подложка, потом исчезает.
    ============================================================ */
-.bg-base{position:fixed;inset:0;z-index:-4;
-  background:linear-gradient(165deg,#1a1f2e 0%,#12161f 50%,#0b0e14 100%)}
-.bg-photo{position:fixed;inset:0;z-index:-3;
-  background-size:cover;background-position:center;background-repeat:no-repeat;
+.bg-photo{position:fixed;inset:0;z-index:-1;
+  background-color:#141821;
+  background-size:cover;background-position:center top;background-repeat:no-repeat;
   opacity:0;transition:opacity .6s ease}
 .bg-photo.on{opacity:1}
-.bg-veil{position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:linear-gradient(180deg,
-    rgba(10,13,20,.42) 0%,
-    rgba(10,13,20,.14) 28%,
-    rgba(10,13,20,.10) 55%,
-    rgba(10,13,20,.38) 100%)}
-
-/* Мягкое свечение по краям — статичное, без filter и без анимации */
-.glow{position:fixed;z-index:-2;pointer-events:none;border-radius:50%;opacity:.5}
-.glow1{width:280px;height:280px;top:-110px;left:-110px;
-  background:radial-gradient(circle,rgba(139,146,224,.22),transparent 68%)}
-.glow2{width:260px;height:260px;bottom:-120px;right:-100px;
-  background:radial-gradient(circle,rgba(154,164,181,.18),transparent 68%)}
 
 /* ============================================================
    4. КАРКАС
    ============================================================ */
 .app{position:relative;width:100%;max-width:430px;min-width:320px;margin:0 auto;
-  padding:calc(14px + var(--safe-t)) 14px calc(28px + var(--safe-b));
-  display:flex;flex-direction:column;gap:12px}
+  padding:calc(12px + var(--safe-t)) 14px calc(26px + var(--safe-b));
+  display:flex;flex-direction:column;gap:12px;min-height:100vh}
+.app.mid{justify-content:center;padding-top:calc(var(--top-clear) + var(--safe-t))}
 
 /* ============================================================
    5. СТЕКЛО
-   Один blur-слой на карточку. Блик — тонкая полоса на transform.
    ============================================================ */
 .glass{position:relative;background:var(--glass);border:1px solid var(--edge);
   border-radius:var(--r-lg);box-shadow:var(--shadow);
@@ -93,7 +82,7 @@ img{display:block;max-width:100%}
   overflow:hidden}
 .glass::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;
   pointer-events:none;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);
   transform:translate3d(-120%,0,0);
   animation:sheen 7s var(--ease) infinite}
 @keyframes sheen{
@@ -101,6 +90,7 @@ img{display:block;max-width:100%}
   60%,100%{transform:translate3d(320%,0,0)}
 }
 .card{padding:16px}
+.txt-sh{text-shadow:0 1px 3px rgba(0,0,0,.6),0 2px 12px rgba(0,0,0,.4)}
 
 /* ============================================================
    6. ШАПКА
@@ -108,68 +98,66 @@ img{display:block;max-width:100%}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .mark{width:36px;height:36px;flex:0 0 36px;border-radius:12px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.05));
-  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+  background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.08));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.32)}
 .bname{font-size:14.5px;font-weight:650;letter-spacing:.2px;line-height:1.2}
 .bsub{font-size:11px;color:var(--ink-3);margin-top:2px;line-height:1.35}
 
 .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:var(--r-pill);
   font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;
-  background:rgba(139,146,224,.18);color:#bcc2f5;border:1px solid rgba(139,146,224,.32)}
+  background:rgba(154,161,234,.22);color:#d3d7ff;border:1px solid rgba(154,161,234,.38)}
 .badge.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);
   animation:blink 1.8s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.8)}}
-.badge.done{background:rgba(255,255,255,.08);color:var(--ink-3);border-color:var(--edge)}
+.badge.done{background:rgba(255,255,255,.12);color:var(--ink-3);border-color:var(--edge)}
 
 h1.title{margin:14px 0 0;font-size:26px;line-height:1.16;letter-spacing:-.5px;font-weight:700;
-  word-break:break-word;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+  word-break:break-word;color:#fff}
 p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   white-space:pre-wrap;word-break:break-word}
-
 .label{display:flex;align-items:center;gap:7px;margin:2px 2px 9px;font-size:10px;font-weight:700;
   letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3)}
 
 /* ============================================================
-   7. ПИЛЮЛИ — без своего blur, родитель уже размыл
+   7. ПИЛЮЛИ
    ============================================================ */
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 6px;
-  border-radius:var(--r-pill);background:rgba(255,255,255,.07);
-  border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  border-radius:var(--r-pill);background:rgba(255,255,255,.10);
+  border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);
   font-size:10.5px;color:var(--ink-2);letter-spacing:.4px;
   transition:transform .18s var(--ease)}
 .chip:active{transform:scale(.95)}
 .chip-ico{width:20px;height:20px;flex:0 0 20px;border-radius:7px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));
   border:1px solid var(--edge-2)}
 .chip-ico svg{width:12px;height:12px}
 
 /* ============================================================
-   8. ТАЙМЕР — ПОЦИФРОВАЯ ПРОКРУТКА
-   Каждый разряд — колонка из двух цифр.
-   Меняется только тот разряд, который реально изменился.
+   8. ТАЙМЕР
    ============================================================ */
 .timer{display:flex;align-items:flex-start;justify-content:center;gap:5px;
   margin-top:14px;padding:12px 10px 10px;
-  border-radius:var(--r-pill);background:var(--glass-2);border:1px solid var(--edge-2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.3)}
+  border-radius:var(--r-pill);background:rgba(255,255,255,.10);border:1px solid var(--edge-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 4px 14px rgba(0,0,0,.2)}
 .tu{display:flex;flex-direction:column;align-items:center;min-width:46px}
 .digits{display:flex;height:26px;overflow:hidden}
 .dg{position:relative;width:13px;height:26px;overflow:hidden}
 .dg i{position:absolute;left:0;width:100%;height:26px;line-height:26px;
   font-style:normal;font-size:21px;font-weight:700;text-align:center;
   font-variant-numeric:tabular-nums;color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,.55);
   transition:transform .42s var(--ease),opacity .42s var(--ease)}
 .dg i.cur{transform:translate3d(0,0,0);opacity:1}
 .dg i.out{transform:translate3d(0,-100%,0);opacity:0}
 .dg i.in{transform:translate3d(0,100%,0);opacity:0}
 .tu span.cap{font-size:9px;letter-spacing:.9px;text-transform:uppercase;
   color:var(--ink-3);margin-top:5px}
-.sep{font-size:17px;color:var(--ink-3);opacity:.45;line-height:26px}
+.sep{font-size:17px;color:var(--ink-3);opacity:.5;line-height:26px}
 
 .pwrap{margin-top:13px}
 .phead{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-bottom:6px}
-.ptrack{height:7px;border-radius:var(--r-pill);background:rgba(255,255,255,.09);overflow:hidden}
+.ptrack{height:7px;border-radius:var(--r-pill);background:rgba(255,255,255,.16);overflow:hidden}
 .pfill{height:100%;width:100%;border-radius:var(--r-pill);
   background:linear-gradient(90deg,var(--steel-a),var(--steel-b),var(--indigo));
   transform:scaleX(0);transform-origin:left center;
@@ -180,8 +168,8 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    ============================================================ */
 .cnt{display:flex;align-items:center;gap:13px}
 .cnt-ico{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
-  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
 .cnt-num{font-size:28px;font-weight:750;letter-spacing:-.8px;font-variant-numeric:tabular-nums;
   line-height:1;color:#fff}
 .cnt-num.bump{animation:bump .5s var(--ease)}
@@ -193,37 +181,38 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    ============================================================ */
 .prizes{display:flex;flex-direction:column;gap:9px}
 .prize{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:var(--r-md);
-  background:var(--glass-2);border:1px solid var(--edge);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.26);
+  background:rgba(255,255,255,.09);border:1px solid var(--edge);
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 12px rgba(0,0,0,.2);
   opacity:0;transform:translate3d(0,14px,0);
   animation:riseIn .5s var(--ease) forwards;
   transition:transform .2s var(--ease)}
 .prize:active{transform:translate3d(0,-2px,0)}
 .prize-ico{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));
   border:1px solid var(--edge-2)}
 .prize-ico svg{width:18px;height:18px}
 .prize-rank{font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--ink-3);
   margin-bottom:3px;font-weight:700}
-.prize-txt{font-size:14px;line-height:1.45;font-weight:550;word-break:break-word}
+.prize-txt{font-size:14px;line-height:1.45;font-weight:550;word-break:break-word;color:#fff}
 @keyframes riseIn{to{opacity:1;transform:translate3d(0,0,0)}}
 
 /* ============================================================
-   11. ПОДАРОК — левитация на transform
+   11. ПОДАРОК
    ============================================================ */
 .stage{display:grid;place-items:center;padding:2px 0}
 .float{position:relative;width:146px;height:146px;display:grid;place-items:center;
   animation:levitate 4.4s ease-in-out infinite}
 .halo{position:absolute;width:126px;height:126px;border-radius:50%;
-  background:radial-gradient(circle,rgba(139,146,224,.30),rgba(139,146,224,.06) 58%,transparent 72%);
+  background:radial-gradient(circle,rgba(154,161,234,.32),rgba(154,161,234,.07) 58%,transparent 72%);
   animation:haloPulse 4.4s ease-in-out infinite}
-.ring{position:absolute;border-radius:50%;border:1px solid rgba(139,146,224,.28)}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(154,161,234,.32)}
 .ring1{width:118px;height:118px;animation:spinSlow 16s linear infinite}
-.ring2{width:142px;height:142px;border-style:dashed;border-color:rgba(255,255,255,.14);
+.ring2{width:142px;height:142px;border-style:dashed;border-color:rgba(255,255,255,.18);
   animation:spinSlow 26s linear infinite reverse}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
 .gshadow{position:absolute;bottom:8px;width:70px;height:10px;border-radius:50%;
-  background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);
+  background:radial-gradient(ellipse,rgba(0,0,0,.4),transparent 70%);
   animation:shPulse 4.4s ease-in-out infinite}
 .gsvg{position:relative;width:102px;height:102px}
 .lid{transform-origin:52px 40px;animation:lidTilt 4.4s ease-in-out infinite}
@@ -241,16 +230,16 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    12. КАПЧА
    ============================================================ */
 .cap{display:flex;align-items:center;gap:11px;padding:13px;border-radius:var(--r-md);
-  background:var(--glass-2);border:1px solid var(--edge);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  background:rgba(255,255,255,.10);border:1px solid var(--edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
 .box{position:relative;width:29px;height:29px;flex:0 0 29px;border-radius:9px;
-  border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);
+  border:2px solid rgba(255,255,255,.38);background:rgba(255,255,255,.10);
   display:grid;place-items:center;cursor:pointer;
   transition:border-color .25s,background .25s,transform .15s var(--ease)}
 .box:active{transform:scale(.92)}
 .box.load{border-color:var(--indigo)}
-.box.done{border-color:var(--ok);background:rgba(111,208,154,.16);cursor:default}
-.spin{width:17px;height:17px;border-radius:50%;border:2.5px solid rgba(139,146,224,.25);
+.box.done{border-color:var(--ok);background:rgba(127,220,168,.20);cursor:default}
+.spin{width:17px;height:17px;border-radius:50%;border:2.5px solid rgba(154,161,234,.3);
   border-top-color:var(--indigo);animation:sp .75s linear infinite;display:none}
 .box.load .spin{display:block}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -263,15 +252,15 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .cap-t{font-size:13.5px;font-weight:600;line-height:1.3}
 .cap-h{font-size:10.5px;color:var(--ink-3);margin-top:3px;line-height:1.35}
 .cap-b{text-align:right;font-size:8px;line-height:1.5;color:var(--ink-3);flex:0 0 auto;max-width:88px}
-.cap-b b{display:block;font-size:8.5px;font-weight:700;color:#8b93a3}
+.cap-b b{display:block;font-size:8.5px;font-weight:700;color:#ccd3dd}
 
 /* ============================================================
-   13. КНОПКА — блик на transform, не на left
+   13. КНОПКА
    ============================================================ */
 .btn{position:relative;width:100%;margin-top:13px;padding:16px 18px;border:1px solid var(--edge-2);
   border-radius:var(--r-pill);background:linear-gradient(135deg,var(--steel-a),var(--steel-b));
-  color:#12151d;font-family:var(--font);font-size:15.5px;font-weight:750;cursor:pointer;overflow:hidden;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px rgba(0,0,0,.36);
+  color:#12151d;font-size:15.5px;font-weight:750;cursor:pointer;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 22px rgba(0,0,0,.3);
   transition:transform .16s var(--ease),opacity .25s;
   display:flex;align-items:center;justify-content:center;gap:8px}
 .btn::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;
@@ -279,12 +268,12 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   transform:translate3d(-150%,0,0);animation:btnShine 3.6s var(--ease) infinite}
 @keyframes btnShine{0%{transform:translate3d(-150%,0,0)}55%,100%{transform:translate3d(400%,0,0)}}
 .btn:active:not(:disabled){transform:scale(.98)}
-.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:disabled::after{display:none}
-.btn.ok{background:linear-gradient(135deg,#4a9070,#8ed9ae);color:#08130d}
-.btn.bad{background:linear-gradient(135deg,#8a4c4c,#e0a5a5);color:#1a0d0d}
-.btn-ghost{background:var(--glass-2);color:var(--ink);border-color:var(--edge-2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.btn.ok{background:linear-gradient(135deg,#54a37e,#9be3bd);color:#08130d}
+.btn.bad{background:linear-gradient(135deg,#965454,#e8b0b0);color:#1a0d0d}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:var(--edge-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
 .btn-ghost::after{display:none}
 .bspin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(0,0,0,.2);
   border-top-color:#12151d;animation:sp .7s linear infinite}
@@ -294,12 +283,16 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .note{margin-top:9px;text-align:center;font-size:11px;color:var(--ink-3);line-height:1.45}
 
 /* ============================================================
-   14. СТИКЕР
+   14. СТИКЕР — обёртка ловит нажатия, картинка не копируется
    ============================================================ */
 .stw{display:none;justify-content:center;margin-top:13px}
 .stw.on{display:flex;animation:riseIn .5s var(--ease) forwards}
+.st-hold{position:relative;display:block;line-height:0;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.st-hold::after{content:"";position:absolute;inset:0;z-index:2}
 .st{width:124px;height:124px;object-fit:contain;border-radius:20px;
-  animation:wiggle 2.8s ease-in-out infinite}
+  animation:wiggle 2.8s ease-in-out infinite;
+  pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 @keyframes wiggle{
   0%,100%{transform:translate3d(0,0,0) rotate(-3deg)}
   25%{transform:translate3d(0,-8px,0) rotate(2deg)}
@@ -308,27 +301,26 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 }
 
 /* ============================================================
-   15. ЭКРАН ЗАГРУЗКИ "Подготовка Cancelarka giveaways..."
-   Кольцо SVG + бегущая полоса + пульс текста.
+   15. ЗАГРУЗКА
    ============================================================ */
-.boot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 10px 22px}
+.boot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 10px 18px}
 .boot-ring{position:relative;width:96px;height:96px;display:grid;place-items:center}
 .boot-ring svg{position:absolute;inset:0;width:96px;height:96px}
-.boot-ring .tr{stroke:rgba(255,255,255,.10)}
+.boot-ring .tr{stroke:rgba(255,255,255,.14)}
 .boot-ring .arc{stroke:url(#gi);stroke-linecap:round;
   transform-origin:48px 48px;animation:sp 1.15s linear infinite}
-.boot-ring .arc2{stroke:rgba(255,255,255,.22);stroke-linecap:round;
+.boot-ring .arc2{stroke:rgba(255,255,255,.28);stroke-linecap:round;
   transform-origin:48px 48px;animation:sp 1.9s linear infinite reverse}
 .boot-core{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.04));
+  background:linear-gradient(150deg,rgba(255,255,255,.26),rgba(255,255,255,.06));
   border:1px solid var(--edge-2);animation:corePulse 2s ease-in-out infinite}
 @keyframes corePulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
 .boot-t{margin:20px 0 0;font-size:16px;font-weight:650;letter-spacing:-.2px;line-height:1.4;
   animation:bootFade 2.2s ease-in-out infinite}
-@keyframes bootFade{0%,100%{opacity:.62}50%{opacity:1}}
+@keyframes bootFade{0%,100%{opacity:.65}50%{opacity:1}}
 .boot-s{margin:7px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.5}
 .boot-bar{margin-top:18px;width:170px;height:4px;border-radius:var(--r-pill);
-  background:rgba(255,255,255,.10);overflow:hidden}
+  background:rgba(255,255,255,.14);overflow:hidden}
 .boot-bar i{display:block;width:40%;height:100%;border-radius:var(--r-pill);
   background:linear-gradient(90deg,transparent,var(--steel-b),var(--indigo),transparent);
   transform:translate3d(-100%,0,0);animation:bootRun 1.5s var(--ease) infinite}
@@ -339,17 +331,6 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .boot-dots i:nth-child(2){animation-delay:.16s}
 .boot-dots i:nth-child(3){animation-delay:.32s}
 @keyframes dotJump{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
-
-/* Скелетон ниже загрузчика */
-.sk{border-radius:11px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
-.sk::after{content:"";position:absolute;top:0;left:0;width:50%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
-  transform:translate3d(-100%,0,0);animation:bootRun 1.4s linear infinite}
-.sk-b{width:88px;height:24px;border-radius:999px}
-.sk-t{height:26px;margin-top:15px;width:80%}
-.sk-l{height:12px;margin-top:9px}
-.sk-l.s{width:58%}
-.sk-p{height:56px;margin-top:15px;border-radius:999px}
 
 /* ============================================================
    16. ЭКРАНЫ
@@ -363,10 +344,10 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    ============================================================ */
 .center{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px 4px}
 .pulse{position:relative;width:80px;height:80px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(150deg,rgba(111,208,154,.28),rgba(111,208,154,.06));
-  border:1px solid rgba(111,208,154,.38);animation:pOk 2.2s ease-in-out infinite}
+  background:linear-gradient(150deg,rgba(127,220,168,.30),rgba(127,220,168,.08));
+  border:1px solid rgba(127,220,168,.42);animation:pOk 2.2s ease-in-out infinite}
 .pulse::before,.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;
-  border:1px solid rgba(111,208,154,.4);animation:wave 2.6s ease-out infinite}
+  border:1px solid rgba(127,220,168,.45);animation:wave 2.6s ease-out infinite}
 .pulse::after{animation-delay:1.3s}
 @keyframes wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
 @keyframes pOk{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
@@ -383,13 +364,13 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    18. ЗАВЕРШЁН / ОШИБКА
    ============================================================ */
 .big-ico{width:70px;height:70px;border-radius:23px;display:grid;place-items:center;margin:0 auto;
-  background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.04));
-  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+  background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(255,255,255,.06));
+  border:1px solid var(--edge-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
   animation:levitate 5s ease-in-out infinite}
 .big-t{margin:15px 0 0;font-size:24px;font-weight:720;letter-spacing:-.4px;text-align:center}
 .big-x{margin:9px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-2);text-align:center}
-.win{margin-top:13px;padding:13px;border-radius:var(--r-md);background:rgba(139,146,224,.16);
-  border:1px solid rgba(139,146,224,.3);font-size:13.5px;line-height:1.5;text-align:center;
+.win{margin-top:13px;padding:13px;border-radius:var(--r-md);background:rgba(154,161,234,.18);
+  border:1px solid rgba(154,161,234,.34);font-size:13.5px;line-height:1.5;text-align:center;
   animation:riseIn .5s var(--ease) forwards}
 
 /* ============================================================
@@ -398,13 +379,15 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 .th{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safe-b));z-index:90;
   width:calc(100% - 28px);max-width:398px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{display:flex;align-items:center;gap:9px;padding:12px 15px;border-radius:var(--r-pill);
-  background:rgba(20,24,33,.72);border:1px solid var(--edge-2);
+  background:rgba(255,255,255,.14);border:1px solid var(--edge-2);
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 26px rgba(0,0,0,.45);
-  font-size:13px;line-height:1.4;font-weight:550;animation:tIn .3s var(--ease)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 26px rgba(0,0,0,.35);
+  font-size:13px;line-height:1.4;font-weight:550;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  animation:tIn .3s var(--ease)}
 .toast.out{animation:tOut .28s ease forwards}
-.toast.ok{color:#a9e8c6}
-.toast.bad{color:#f4bcbc}
+.toast.ok{color:#bdf0d5}
+.toast.bad{color:#f8c8c8}
 @keyframes tIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
 @keyframes tOut{to{opacity:0;transform:translate3d(0,10px,0)}}
 
@@ -412,12 +395,12 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
    20. ПОДВАЛ
    ============================================================ */
 .foot{text-align:center;font-size:10px;color:var(--ink-3);line-height:1.6;padding:4px 8px 0;
-  letter-spacing:.2px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.div{height:1px;margin:13px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
+  letter-spacing:.2px;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+.div{height:1px;margin:13px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
 .meta{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-3);line-height:1.45}
 
 /* ============================================================
-   21. REDUCED MOTION + УЗКИЕ ЭКРАНЫ
+   21. REDUCED MOTION + АДАПТИВ
    ============================================================ */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
@@ -435,17 +418,17 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   .cap-b{max-width:70px;font-size:7.5px}
   .boot-t{font-size:14.5px}
 }
+@media (max-height:680px){
+  :root{--top-clear:12vh}
+}
 </style>
 </head>
 <body>
 
-<div class="bg-base"></div>
+<!-- ФОН: только фото из imgur, без градиентов и вуалей -->
 <div class="bg-photo" id="bgPhoto"></div>
-<div class="bg-veil"></div>
-<div class="glow glow1"></div>
-<div class="glow glow2"></div>
 
-<!-- SVG-СПРАЙТ: иконки без изменений -->
+<!-- SVG-СПРАЙТ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gs" x1="0" y1="0" x2="1" y2="1">
   <stop offset="0%" stop-color="#e8edf5"/><stop offset="100%" stop-color="#8d97a8"/>
@@ -518,54 +501,42 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 </symbol>
 </defs></svg>
 
-<main class="app">
+<main class="app mid" id="app">
 
-<!-- ЭКРАН ЗАГРУЗКИ -->
+<!-- ЗАГРУЗКА -->
 <section class="scr on" id="sLoad">
   <div class="glass card">
     <div class="boot">
       <div class="boot-ring">
         <svg viewBox="0 0 96 96">
           <circle class="tr" cx="48" cy="48" r="42" fill="none" stroke-width="3"/>
-          <circle class="arc" cx="48" cy="48" r="42" fill="none" stroke-width="3"
-            stroke-dasharray="66 198"/>
-          <circle class="arc2" cx="48" cy="48" r="32" fill="none" stroke-width="2"
-            stroke-dasharray="30 171"/>
+          <circle class="arc" cx="48" cy="48" r="42" fill="none" stroke-width="3" stroke-dasharray="66 198"/>
+          <circle class="arc2" cx="48" cy="48" r="32" fill="none" stroke-width="2" stroke-dasharray="30 171"/>
         </svg>
         <div class="boot-core"><svg width="22" height="22"><use href="#i-shield"/></svg></div>
       </div>
-      <div class="boot-t">Подготовка Cancelarka giveaways...</div>
-      <div class="boot-s" id="bootHint">Подключаемся к серверу розыгрыша</div>
+      <div class="boot-t txt-sh">Подготовка Cancelarka giveaways...</div>
+      <div class="boot-s txt-sh" id="bootHint">Подключаемся к серверу розыгрыша</div>
       <div class="boot-bar"><i></i></div>
       <div class="boot-dots"><i></i><i></i><i></i></div>
     </div>
   </div>
-  <div class="glass card">
-    <div class="row">
-      <div class="brand">
-        <div class="mark"><svg width="19" height="19"><use href="#i-shield"/></svg></div>
-        <div><div class="bname">Cancelarka</div><div class="bsub">Честные розыгрыши</div></div>
-      </div>
-      <div class="sk sk-b"></div>
-    </div>
-    <div class="sk sk-t"></div><div class="sk sk-l"></div><div class="sk sk-l s"></div><div class="sk sk-p"></div>
-  </div>
   <div class="foot">Обычно это занимает пару секунд</div>
 </section>
 
-<!-- ОСНОВНОЙ ЭКРАН -->
+<!-- ОСНОВНОЙ -->
 <section class="scr" id="sMain">
   <div class="glass card">
     <div class="row">
       <div class="brand">
         <div class="mark"><svg width="19" height="19"><use href="#i-shield"/></svg></div>
-        <div><div class="bname">Cancelarka</div><div class="bsub">Прозрачный выбор победителя</div></div>
+        <div><div class="bname txt-sh">Cancelarka</div><div class="bsub txt-sh">Прозрачный выбор победителя</div></div>
       </div>
       <span class="badge live" id="badge"><span id="badgeTxt">Идёт</span></span>
     </div>
 
-    <h1 class="title" id="gTitle">Розыгрыш</h1>
-    <p class="desc" id="gDesc"></p>
+    <h1 class="title txt-sh" id="gTitle">Розыгрыш</h1>
+    <p class="desc txt-sh" id="gDesc"></p>
 
     <div class="chips">
       <span class="chip"><span class="chip-ico"><svg><use href="#i-shield"/></svg></span>честно</span>
@@ -573,7 +544,6 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
       <span class="chip"><span class="chip-ico"><svg><use href="#i-users"/></svg></span>1 заявка</span>
     </div>
 
-    <!-- Таймер: цифры создаются скриптом внутри .digits -->
     <div class="timer" id="timer">
       <div class="tu"><div class="digits" id="tD"></div><span class="cap">дн</span></div>
       <span class="sep">:</span>
@@ -585,23 +555,23 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
     </div>
 
     <div class="pwrap" id="pwrap">
-      <div class="phead"><span>До конца розыгрыша</span><span id="pPct">0%</span></div>
+      <div class="phead txt-sh"><span>До конца розыгрыша</span><span id="pPct">0%</span></div>
       <div class="ptrack"><div class="pfill" id="pFill"></div></div>
     </div>
 
     <div class="div"></div>
-    <div class="meta"><svg width="14" height="14"><use href="#i-info"/></svg><span id="dlTxt">Срок уточняется</span></div>
+    <div class="meta txt-sh"><svg width="14" height="14"><use href="#i-info"/></svg><span id="dlTxt">Срок уточняется</span></div>
   </div>
 
   <div class="glass card">
     <div class="cnt">
       <div class="cnt-ico"><svg width="21" height="21"><use href="#i-users"/></svg></div>
-      <div><div class="cnt-num" id="cntNum">0</div><div class="cnt-cap">участников в игре</div></div>
+      <div><div class="cnt-num txt-sh" id="cntNum">0</div><div class="cnt-cap txt-sh">участников в игре</div></div>
     </div>
   </div>
 
   <div>
-    <div class="label"><svg width="13" height="13"><use href="#i-trophy"/></svg><span>Призовой фонд</span></div>
+    <div class="label txt-sh"><svg width="13" height="13"><use href="#i-trophy"/></svg><span>Призовой фонд</span></div>
     <div class="prizes" id="prizes"></div>
   </div>
 
@@ -631,27 +601,29 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
     </div>
 
     <div class="cap">
-      <div class="box ns" id="capBox" role="checkbox" aria-checked="false" tabindex="0">
+      <div class="box" id="capBox" role="checkbox" aria-checked="false" tabindex="0">
         <div class="spin"></div>
         <svg class="chk" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg>
       </div>
       <div class="cap-l">
-        <div class="cap-t" id="capT">Я не робот</div>
-        <div class="cap-h" id="capH">Нажми квадратик, чтобы открыть участие</div>
+        <div class="cap-t txt-sh" id="capT">Я не робот</div>
+        <div class="cap-h txt-sh" id="capH">Нажми квадратик, чтобы открыть участие</div>
       </div>
       <div class="cap-b"><b>Cancelarka Captcha</b>privacy • terms</div>
     </div>
 
     <div class="stw" id="stw">
-      <img class="st" id="st1" src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
-        data-fb="https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" alt="стикер" loading="lazy"/>
+      <span class="st-hold">
+        <img class="st" id="st1" src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
+          data-fb="https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" alt="" draggable="false" loading="lazy"/>
+      </span>
     </div>
 
-    <button class="btn ns" id="joinBtn" disabled>
+    <button class="btn" id="joinBtn" disabled>
       <svg width="18" height="18" id="joinIco"><use href="#i-spark"/></svg>
       <span id="joinTxt">Участвовать</span>
     </button>
-    <div class="note" id="joinNote">Сначала подтверди, что ты не робот.</div>
+    <div class="note txt-sh" id="joinNote">Сначала подтверди, что ты не робот.</div>
   </div>
 
   <div class="foot">Победитель выбирается криптографически случайно<br/>среди реально зарегистрированных.</div>
@@ -662,18 +634,20 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
   <div class="glass card">
     <div class="center">
       <div class="pulse"><svg width="42" height="42" viewBox="0 0 24 24">
-        <path d="M5 12.8l4.6 4.6L19 6.8" fill="none" stroke="#6fd09a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5 12.8l4.6 4.6L19 6.8" fill="none" stroke="#7fdca8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
       </svg></div>
-      <h2 class="ok-t">Ты в игре!</h2>
-      <p class="ok-x" id="okTxt">Заявка принята. Победителя объявим в канале.</p>
+      <h2 class="ok-t txt-sh">Ты в игре!</h2>
+      <p class="ok-x txt-sh" id="okTxt">Заявка принята. Победителя объявим в канале.</p>
       <div class="stw on" style="margin-top:15px">
-        <img class="st" id="st2" src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
-          data-fb="https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" alt="стикер" loading="lazy"/>
+        <span class="st-hold">
+          <img class="st" id="st2" src="https://media.giphy.com/media/143v0Z4767T15e/giphy.gif"
+            data-fb="https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" alt="" draggable="false" loading="lazy"/>
+        </span>
       </div>
     </div>
     <div class="div"></div>
-    <div class="meta" style="justify-content:center"><svg width="14" height="14"><use href="#i-shield"/></svg><span>Одна заявка на аккаунт</span></div>
-    <button class="btn btn-ghost ns" id="backBtn"><svg width="17" height="17"><use href="#i-info"/></svg><span>Посмотреть розыгрыш</span></button>
+    <div class="meta txt-sh" style="justify-content:center"><svg width="14" height="14"><use href="#i-shield"/></svg><span>Одна заявка на аккаунт</span></div>
+    <button class="btn btn-ghost" id="backBtn"><svg width="17" height="17"><use href="#i-info"/></svg><span>Посмотреть розыгрыш</span></button>
   </div>
   <div class="foot">Удачи! Пусть случайность будет на твоей стороне.</div>
 </section>
@@ -682,13 +656,13 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 <section class="scr" id="sEnd">
   <div class="glass card">
     <div class="big-ico"><svg width="34" height="34"><use href="#i-lock"/></svg></div>
-    <h2 class="big-t">Розыгрыш завершён</h2>
-    <p class="big-x" id="endTxt">Приём заявок закрыт.</p>
-    <div class="win" id="winBox" style="display:none"></div>
+    <h2 class="big-t txt-sh">Розыгрыш завершён</h2>
+    <p class="big-x txt-sh" id="endTxt">Приём заявок закрыт.</p>
+    <div class="win txt-sh" id="winBox" style="display:none"></div>
     <div class="div"></div>
-    <div class="label" style="justify-content:center"><svg width="13" height="13"><use href="#i-trophy"/></svg><span>Что разыгрывали</span></div>
+    <div class="label txt-sh" style="justify-content:center"><svg width="13" height="13"><use href="#i-trophy"/></svg><span>Что разыгрывали</span></div>
     <div class="prizes" id="prizesEnd"></div>
-    <button class="btn btn-ghost ns" id="refBtn"><svg width="17" height="17"><use href="#i-clock"/></svg><span>Обновить итоги</span></button>
+    <button class="btn btn-ghost" id="refBtn"><svg width="17" height="17"><use href="#i-clock"/></svg><span>Обновить итоги</span></button>
   </div>
   <div class="foot">Следи за новыми розыгрышами в канале.</div>
 </section>
@@ -697,10 +671,10 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 <section class="scr" id="sErr">
   <div class="glass card">
     <div class="big-ico"><svg width="34" height="34"><use href="#i-off"/></svg></div>
-    <h2 class="big-t" id="errT">Не получилось</h2>
-    <p class="big-x" id="errX">Сервер недоступен. Попробуй ещё раз.</p>
-    <button class="btn ns" id="retryBtn"><svg width="17" height="17"><use href="#i-clock"/></svg><span>Попробовать снова</span></button>
-    <div class="note">Перезагружать приложение не нужно.</div>
+    <h2 class="big-t txt-sh" id="errT">Не получилось</h2>
+    <p class="big-x txt-sh" id="errX">Сервер недоступен. Попробуй ещё раз.</p>
+    <button class="btn" id="retryBtn"><svg width="17" height="17"><use href="#i-clock"/></svg><span>Попробовать снова</span></button>
+    <div class="note txt-sh">Перезагружать приложение не нужно.</div>
   </div>
   <div class="foot">Если ошибка повторяется — напиши организатору.</div>
 </section>
@@ -716,11 +690,11 @@ p.desc{margin:9px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
 /* ============================================================
    НАСТРОЙКИ — НЕ МЕНЯЛИСЬ
    ============================================================ */
-const API_BASE = "https://cancelarka-bot.onrender.com"; // ← твой адрес Render
+const API_BASE = "https://cancelarka-bot.onrender.com";
 const BG_URL = "https://i.imgur.com/fmDCGbP.png";
-const BG_TIMEOUT = 6000;
+const BG_TIMEOUT = 8000;
 
-/* TELEGRAM — без изменений */
+/* TELEGRAM */
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 function initTg(){
   if(!tg) return;
@@ -741,25 +715,51 @@ function hap(k){
   }catch(e){}
 }
 
-/* ФОН: градиент сразу, фото после onload. Без анимации движения. */
+/* ============================================================
+   ЗАПРЕТ КОНТЕКСТНОГО МЕНЮ И ПЕРЕТАСКИВАНИЯ
+   Работает для стикера, картинок, текста и любых элементов.
+   ============================================================ */
+function lockCopy(){
+  const block=function(e){ e.preventDefault(); return false; };
+  document.addEventListener("contextmenu",block,true);
+  document.addEventListener("dragstart",block,true);
+  document.addEventListener("selectstart",block,true);
+  document.addEventListener("copy",block,true);
+  // Дополнительная страховка для iOS на самом стикере.
+  ["st1","st2"].forEach(function(id){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.setAttribute("draggable","false");
+    el.addEventListener("contextmenu",block,true);
+    el.addEventListener("touchstart",function(ev){ ev.preventDefault(); },{passive:false});
+  });
+}
+
+/* ФОН: только фото */
 function loadBg(){
   const layer=document.getElementById("bgPhoto");
   const img=new Image(); let done=false;
-  const t=setTimeout(()=>{ if(done)return; done=true; },BG_TIMEOUT);
-  img.onload=()=>{ if(done)return; done=true; clearTimeout(t);
+  const t=setTimeout(function(){ if(done)return; done=true; },BG_TIMEOUT);
+  img.onload=function(){
+    if(done)return; done=true; clearTimeout(t);
     layer.style.backgroundImage='url("'+BG_URL+'")';
-    requestAnimationFrame(()=>layer.classList.add("on"));
+    requestAnimationFrame(function(){ layer.classList.add("on"); });
   };
-  img.onerror=()=>{ if(done)return; done=true; clearTimeout(t); };
+  img.onerror=function(){ if(done)return; done=true; clearTimeout(t); };
   img.src=BG_URL;
 }
 
 /* ХЕЛПЕРЫ */
 const $=(id)=>document.getElementById(id);
 const RM=window.matchMedia("(prefers-reduced-motion: reduce)");
+const SHORT_SCREENS=["sLoad","sOk","sEnd","sErr"];
+
 function show(id){
   document.querySelectorAll(".scr").forEach(s=>s.classList.remove("on"));
   const el=$(id); if(el) el.classList.add("on");
+  const app=$("app");
+  if(SHORT_SCREENS.indexOf(id)!==-1) app.classList.add("mid");
+  else app.classList.remove("mid");
   window.scrollTo({top:0});
 }
 const p2=(n)=>String(Math.max(0,n)).padStart(2,"0");
@@ -775,7 +775,7 @@ function toast(msg,kind){
   setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),300)},3200);
 }
 
-/* ID РОЗЫГРЫША — без изменений */
+/* ID РОЗЫГРЫША */
 function readGid(){
   const q=new URLSearchParams(location.search);
   let g=q.get("g");
@@ -786,7 +786,7 @@ function readGid(){
 
 const S={gid:"",data:null,cap:false,capBusy:false,joining:false,joined:false,timer:null,raf:null,lastPct:-1};
 
-/* FETCH — без изменений */
+/* FETCH */
 async function api(path,opt){
   const c=new AbortController();
   const t=setTimeout(()=>c.abort(),45000);
@@ -812,12 +812,7 @@ function human(code,fb){
   return m[code]||fb||"Что-то пошло не так.";
 }
 
-/* ============================================================
-   ПОЦИФРОВЫЙ ТАЙМЕР
-   Каждый разряд — отдельная колонка. При смене значения
-   старая цифра уезжает вверх, новая приезжает снизу.
-   Меняется ТОЛЬКО изменившийся разряд.
-   ============================================================ */
+/* ПОЦИФРОВЫЙ ТАЙМЕР */
 function buildDigits(hostId){
   const host=$(hostId);
   if(host.childElementCount) return;
@@ -839,27 +834,19 @@ function setDigits(hostId,value){
     if(!col) continue;
     const cur=col.querySelector("i.cur");
     if(!cur || cur.textContent===s[i]) continue;
-
-    // Reduced motion: просто меняем текст.
     if(RM.matches){ cur.textContent=s[i]; continue; }
-
-    // Новая цифра стартует снизу.
     const next=document.createElement("i");
     next.className="in"; next.textContent=s[i];
     col.appendChild(next);
-
-    // Запускаем переход в следующем кадре.
     requestAnimationFrame(()=>{
       cur.classList.remove("cur"); cur.classList.add("out");
       next.classList.remove("in"); next.classList.add("cur");
     });
-
-    // Убираем старую после анимации.
     setTimeout(()=>{ if(cur.parentNode) cur.remove(); },480);
   }
 }
 
-/* СЧЁТЧИК С ДОКРУТКОЙ */
+/* СЧЁТЧИК */
 function count(to,bump){
   const el=$("cntNum"); const n=Math.max(0,parseInt(to,10)||0);
   if(bump&&!RM.matches){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
@@ -878,7 +865,7 @@ function count(to,bump){
   S.raf=requestAnimationFrame(step);
 }
 
-/* ПРИЗЫ СО STAGGER 80ms */
+/* ПРИЗЫ */
 function renderPrizes(hostId,list){
   const host=$(hostId); host.innerHTML="";
   const arr=Array.isArray(list)&&list.length?list:["Приз уточняется"];
@@ -914,8 +901,6 @@ function startTimer(){
     setDigits("tH",Math.floor(left%86400000/3600000));
     setDigits("tM",Math.floor(left%3600000/60000));
     setDigits("tS",Math.floor(left%60000/1000));
-
-    // Прогресс пишем в DOM только когда целый процент изменился.
     const pct=Math.round(Math.min(total,Math.max(0,now-st))/total*100);
     if(pct!==S.lastPct){
       $("pFill").style.transform="scaleX("+(pct/100)+")";
@@ -935,7 +920,6 @@ function renderMain(){
   renderPrizes("prizes",d.prizes);
   count(d.displayCount,false);
   startTimer();
-  // Если уже участвовал — возвращаемся к меню розыгрыша, а не на экран успеха.
   show("sMain");
   if(S.joined){ setBtn("ok","Ты уже в игре"); $("joinNote").textContent="Заявка принята. Ждём итогов."; }
 }
@@ -987,7 +971,7 @@ async function load(){
   }
 }
 
-/* КАПЧА — логика без изменений */
+/* КАПЧА */
 function initCap(){
   const box=$("capBox");
   function pass(){
@@ -1022,7 +1006,7 @@ function ripple(btn){
   });
 }
 
-/* СОСТОЯНИЯ КНОПКИ */
+/* КНОПКА */
 function setBtn(mode,label){
   const b=$("joinBtn"), ic=$("joinIco"), tx=$("joinTxt");
   b.classList.remove("ok","bad");
@@ -1038,7 +1022,7 @@ function setBtn(mode,label){
   else{b.disabled=!S.cap;ic.innerHTML='<use href="#i-spark"/>'}
 }
 
-/* КОНФЕТТИ: 45 частиц вместо 60 — легче для телефона */
+/* КОНФЕТТИ */
 function confetti(){
   if(RM.matches) return;
   const L=$("conf"), cols=["#cfd6e0","#aeb4ee","#9fe0bb","#e8d5b7","#d5b7d9"];
@@ -1057,7 +1041,7 @@ function confetti(){
   }
 }
 
-/* ОТПРАВКА ЗАЯВКИ — контракт с сервером не изменился */
+/* ЗАЯВКА — контракт с сервером не изменился */
 async function join(){
   if(S.joining||S.joined) return;
   if(!S.cap) return toast("Сначала пройди капчу","info");
@@ -1097,7 +1081,7 @@ async function join(){
   }
 }
 
-/* ЗАПАСНАЯ ССЫЛКА GIF */
+/* GIF FALLBACK */
 function stickers(){
   ["st1","st2"].forEach(id=>{
     const img=$(id); if(!img) return;
@@ -1119,7 +1103,7 @@ function bind(){
 }
 
 function boot(){
-  initTg(); loadBg(); stickers(); initCap(); bind();
+  initTg(); lockCopy(); loadBg(); stickers(); initCap(); bind();
   S.gid=readGid(); load();
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
